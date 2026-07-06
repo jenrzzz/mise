@@ -1,0 +1,39 @@
+- content_for(:title, "Chat - Mise")
+
+.page.chat-page
+  .page-header
+    .flex-between
+      %div
+        %h1.page-title Saffron &amp; Maggie
+        %p.page-subtitle= @chat_session.display_title
+      - if @chat_session.context.is_a?(Recipe)
+        = link_to "View recipe →", recipe_path(@chat_session.context), class: "btn btn-ghost"
+      - elsif @chat_session.context.is_a?(MealPlan)
+        = link_to "View plan →", plan_path(week: @chat_session.context.week_starting), class: "btn btn-ghost"
+      - elsif @chat_session.context_type == "freeform"
+        = link_to "Recipes →", recipes_path, class: "btn btn-ghost"
+
+  = turbo_stream_from @chat_session
+
+  #chat-messages.chat-messages{ data: { controller: "chat-scroll" } }
+    - if @chat_session.chat_messages.none?
+      .chat-intro
+        .chat-intro-personas
+          - Companions::PERSONAS.each_value do |persona|
+            .chat-intro-persona
+              %span.chat-persona-emoji= persona.emoji
+              %div
+                %strong= persona.name
+                %p.text-muted= persona.tagline
+        %p.chat-intro-hint They can search your recipes, plan your week, and add to your shopping list — just ask.
+
+    - @chat_session.ordered_messages.each do |message|
+      = render "chat_messages/chat_message", message: message
+
+  .chat-quick-prompts
+    - quick_prompts_for(@chat_session).each do |prompt|
+      = form_with url: chat_session_chat_messages_path(@chat_session), method: :post, local: true, class: "chat-quick-prompt-form" do |f|
+        = hidden_field_tag "chat_message[content]", prompt
+        = f.submit prompt, class: "filter-chip chat-quick-prompt"
+
+  = render "chat_sessions/chat_form", chat_session: @chat_session

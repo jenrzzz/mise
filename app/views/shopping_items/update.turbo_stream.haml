@@ -1,0 +1,5 @@
+= turbo_stream.replace dom_id(@item) do
+  = render "shopping_lists/shopping_item", item: @item
+
+= turbo_stream.replace "shopping-progress" do
+  = render "shopping_lists/progress", shopping_list: @shopping_list

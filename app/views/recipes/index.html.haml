@@ -1,0 +1,54 @@
+- content_for(:title, "Recipes - Mise")
+
+.page
+  .page-header
+    .flex-between
+      %div
+        %h1.page-title Recipes
+        %p.page-subtitle
+          = @recipes.respond_to?(:total_count) ? @recipes.total_count : @recipes.size
+          recipes in your collection
+      = link_to new_recipe_path, class: "btn btn-primary" do
+        + Add Recipe
+
+  / Search bar
+  = form_with url: recipes_path, method: :get, local: true, class: "search-bar", data: { turbo_frame: "recipes" } do |f|
+    = f.text_field :q, value: params[:q], placeholder: "Search recipes...", class: "form-input search-input"
+    = f.submit "Search", class: "btn btn-secondary"
+
+  / Filter chips
+  .filter-chips
+    = link_to recipes_path, class: "filter-chip #{params[:quick].blank? && params[:tag].blank? ? 'active' : ''}" do
+      All
+    = link_to recipes_path(quick: true), class: "filter-chip #{params[:quick].present? ? 'active' : ''}" do
+      30 min or less
+    - @filter_tags.group_by(&:category).each do |category, tags|
+      - tags.first(3).each do |tag|
+        = link_to recipes_path(tag: tag.id), class: "filter-chip #{params[:tag] == tag.id.to_s ? 'active' : ''}" do
+          = tag.name
+
+  = turbo_frame_tag "recipes" do
+    - if @recipes.any?
+      .grid.grid-cards
+        - @recipes.each do |recipe|
+          = render partial: "recipes/recipe_card", locals: { recipe: recipe }
+    - else
+      .empty-state
+        .empty-state-icon 📖
+        %h2.empty-state-title
+          - if params[:q].present?
+            No recipes found
+          - else
+            No recipes yet
+        %p.empty-state-text
+          - if params[:q].present?
+            Try a different search term or clear your filters.
+          - else
+            Add your first recipe to get started with meal planning.
+        - unless params[:q].present?
+          = link_to new_recipe_path, class: "btn btn-primary" do
+            + Add Your First Recipe
+
+/ Floating action button for mobile
+= link_to new_recipe_path, class: "btn btn-primary fab", "aria-label": "Add recipe" do
+  +

@@ -1,0 +1,94 @@
+= form_with model: recipe, local: true, data: { controller: "recipe-form" } do |f|
+  - if recipe.errors.any?
+    .flash.flash-alert
+      %strong= pluralize(recipe.errors.count, "error")
+      prevented this recipe from being saved:
+      %ul
+        - recipe.errors.full_messages.each do |message|
+          %li= message
+
+  / Basic info section
+  .card.mb-4
+    %h2.recipe-section-title Basic Info
+
+    .form-group
+      = f.label :title, class: "form-label"
+      = f.text_field :title, class: "form-input", placeholder: "e.g., Mom's Famous Lasagna", autofocus: true
+
+    .form-group
+      = f.label :description, class: "form-label"
+      = f.text_area :description, class: "form-textarea", placeholder: "A brief description of this dish...", rows: 3
+
+    .grid.grid-cards
+      .form-group
+        = f.label :servings, class: "form-label"
+        = f.number_field :servings, class: "form-input", min: 1, step: 1
+
+      .form-group
+        = f.label :prep_time_minutes, "Prep time (min)", class: "form-label"
+        = f.number_field :prep_time_minutes, class: "form-input", min: 0, step: 5
+
+      .form-group
+        = f.label :cook_time_minutes, "Cook time (min)", class: "form-label"
+        = f.number_field :cook_time_minutes, class: "form-input", min: 0, step: 5
+
+  / Tags section
+  .card.mb-4
+    %h2.recipe-section-title Tags
+    %p.form-hint Select all that apply
+
+    .filter-chips
+      - Tag.all.group_by(&:category).each do |category, tags|
+        - tags.each do |tag|
+          %label.filter-chip{for: "recipe_tag_ids_#{tag.id}"}
+            = f.check_box :tag_ids, { multiple: true, id: "recipe_tag_ids_#{tag.id}", style: "display: none" }, tag.id, nil
+            = tag.name
+
+  / Ingredients section
+  .card.mb-4{"data-controller" => "nested-fields"}
+    .recipe-section-header
+      %h2.recipe-section-title Ingredients
+      %button.btn.btn-secondary{type: "button", "data-action" => "click->nested-fields#add", "data-nested-fields-template-param" => "ingredient"}
+        + Add Ingredient
+
+    .nested-fields-container{"data-nested-fields-target" => "container"}
+      = f.fields_for :recipe_ingredients do |ri|
+        = render "recipe_ingredient_fields", f: ri
+
+    / Template for new ingredients (hidden)
+    %template{"data-nested-fields-target" => "template", "data-template-name" => "ingredient"}
+      = f.fields_for :recipe_ingredients, RecipeIngredient.new, child_index: "NEW_RECORD" do |ri|
+        = render "recipe_ingredient_fields", f: ri
+
+  / Steps section
+  .card.mb-4{"data-controller" => "nested-fields"}
+    .recipe-section-header
+      %h2.recipe-section-title Instructions
+      %button.btn.btn-secondary{type: "button", "data-action" => "click->nested-fields#add", "data-nested-fields-template-param" => "step"}
+        + Add Step
+
+    .nested-fields-container{"data-nested-fields-target" => "container"}
+      = f.fields_for :recipe_steps do |rs|
+        = render "recipe_step_fields", f: rs
+
+    / Template for new steps (hidden)
+    %template{"data-nested-fields-target" => "template", "data-template-name" => "step"}
+      = f.fields_for :recipe_steps, RecipeStep.new, child_index: "NEW_RECORD" do |rs|
+        = render "recipe_step_fields", f: rs
+
+  / Source section
+  .card.mb-4
+    %h2.recipe-section-title Source (optional)
+
+    .form-group
+      = f.label :source_url, "Recipe URL", class: "form-label"
+      = f.url_field :source_url, class: "form-input", placeholder: "https://..."
+
+    .form-group
+      = f.label :source_notes, "Notes", class: "form-label"
+      = f.text_area :source_notes, class: "form-textarea", placeholder: "Adapted from Serious Eats, Mom's recipe, etc.", rows: 2
+
+  / Form actions
+  .flex.gap-4
+    = f.submit recipe.persisted? ? "Update Recipe" : "Create Recipe", class: "btn btn-primary"
+    = link_to "Cancel", recipe.persisted? ? recipe_path(recipe) : recipes_path, class: "btn btn-ghost"

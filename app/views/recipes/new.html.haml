@@ -1,0 +1,39 @@
+- content_for(:title, "New Recipe - Mise")
+
+.page
+  - if @manual
+    .page-header
+      %h1.page-title New Recipe
+      %p.page-subtitle Add a new recipe to your collection
+      - if RecipeAI.configured?
+        %p.form-hint
+          Typing it all out?
+          = link_to "Let the AI do it instead", new_recipe_path
+          — paste the recipe or a link.
+
+    = render "form", recipe: @recipe
+  - else
+    .page-header
+      %h1.page-title New Recipe
+      %p.page-subtitle Paste it, link it, or just tell me how you make it
+
+    = form_with url: capture_recipes_path, method: :post, local: true,
+      data: { controller: "ai-capture",
+              action: "submit->ai-capture#start",
+              ai_capture_messages_value: [ "Reading your recipe…", "Sorting the ingredients…", "Numbering the steps…", "Tasting for seasoning…", "Almost plated…" ].to_json } do |f|
+      .capture-box
+        = f.text_area :input, rows: 12, value: @input, autofocus: true, class: "form-textarea capture-input",
+          placeholder: "Paste a recipe from anywhere, drop in a link, or wing it from memory —\n\n“Mom's chili: brown a pound of ground beef with a diced onion, dump in two cans of crushed tomatoes and a can of kidney beans, chili powder and cumin to taste, simmer half an hour. Feeds four, more if there's cornbread.”"
+
+        .capture-hints
+          %span.capture-hint 📋 a copied recipe
+          %span.capture-hint 🔗 a link to a recipe page
+          %span.capture-hint ✍️ rough notes from memory
+
+        .flex.gap-2.mt-3.capture-actions
+          = f.submit "Capture recipe", class: "btn btn-primary", data: { ai_capture_target: "submit" }
+          = link_to "Use the form instead", new_recipe_path(manual: 1), class: "btn btn-ghost"
+
+        .capture-status{ data: { ai_capture_target: "status" }, hidden: true }
+          %span.capture-spinner{ "aria-hidden" => "true" }
+          %span.capture-status-text{ data: { ai_capture_target: "statusText" }, "aria-live" => "polite" } Reading your recipe…

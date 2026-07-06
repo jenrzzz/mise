@@ -1,0 +1,16 @@
+- case message.role
+- when "user"
+  .chat-message.chat-message-user{ id: dom_id(message) }
+    .chat-bubble= message.content
+- when "event"
+  .chat-event{ id: dom_id(message) }= message.content
+- else
+  .chat-message.chat-message-assistant{ id: dom_id(message) }
+    .chat-speaker
+      - if message.persona
+        %span.chat-persona-emoji= message.persona.emoji
+        %span.chat-speaker-name= message.persona.short_name
+      - else
+        %span.chat-persona-emoji 🍳
+        %span.chat-speaker-name Companions
+    .chat-bubble= simple_format(message.content)

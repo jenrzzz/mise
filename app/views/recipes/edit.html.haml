@@ -1,0 +1,8 @@
+- content_for(:title, "Edit #{@recipe.title} - Mise")
+
+.page
+  .page-header
+    %h1.page-title Edit Recipe
+    %p.page-subtitle= @recipe.title
+
+  = render "form", recipe: @recipe

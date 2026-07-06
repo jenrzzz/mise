@@ -1,0 +1,36 @@
+- content_for(:title, "Shopping Lists - Mise")
+
+.page
+  .page-header
+    %h1.page-title Shopping
+    %p.page-subtitle Lists generated from your meal plans
+
+  - if @in_progress.none? && @completed.none?
+    .empty-state
+      .empty-state-icon 🛒
+      %h2.empty-state-title No shopping lists yet
+      %p.empty-state-text Plan some meals for the week, then generate a consolidated list.
+      = link_to "Go to Meal Plan", plan_path, class: "btn btn-primary"
+  - else
+    - if @in_progress.any?
+      %section.recipe-section
+        .recipe-section-header
+          %h2.recipe-section-title In progress
+        .grid.grid-cards
+          - @in_progress.each do |list|
+            = link_to shopping_list_path(list), class: "card shopping-list-card" do
+              %h3.shopping-list-card-title= list.display_name
+              %p.text-muted
+                = pluralize(list.shopping_items.count, "item")
+                &middot;
+                #{list.progress_percentage}% done
+              .progress-track
+                .progress-fill{ style: "width: #{list.progress_percentage}%" }
+
+    - if @completed.any?
+      %section.recipe-section
+        .recipe-section-header
+          %h2.recipe-section-title Completed
+        %ul.plain-list
+          - @completed.each do |list|
+            %li= link_to list.display_name, shopping_list_path(list)

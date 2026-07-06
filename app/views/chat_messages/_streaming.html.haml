@@ -1,0 +1,11 @@
+#chat-streaming.chat-message.chat-message-assistant
+  .chat-speaker
+    %span.chat-persona-emoji 🍳
+    %span.chat-speaker-name At the stove
+  .chat-bubble
+    - if content.present?
+      = simple_format(content)
+    %span.chat-typing
+      %span.chat-typing-dot
+      %span.chat-typing-dot
+      %span.chat-typing-dot

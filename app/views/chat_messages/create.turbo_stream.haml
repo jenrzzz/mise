@@ -1,0 +1,10 @@
+= turbo_stream.remove "chat-streaming"
+
+= turbo_stream.append "chat-messages" do
+  = render "chat_messages/chat_message", message: @message
+
+= turbo_stream.append "chat-messages" do
+  = render "chat_messages/streaming", content: nil
+
+= turbo_stream.replace "chat-form-container" do
+  = render "chat_sessions/chat_form", chat_session: @chat_session

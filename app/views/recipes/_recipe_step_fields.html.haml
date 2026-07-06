@@ -1,0 +1,19 @@
+.nested-field.step-item{"data-nested-fields-target" => "field"}
+  = f.hidden_field :position
+  = f.hidden_field :_destroy, "data-nested-fields-target": "destroy"
+
+  %span.step-number{"data-nested-fields-target" => "number"}
+    = f.object.position || "?"
+
+  .step-content{style: "flex: 1;"}
+    .form-group
+      = f.text_area :instruction, class: "form-textarea", placeholder: "Describe this step...", rows: 2
+
+    .form-group
+      = f.label :duration_minutes, "Timer (optional)", class: "form-hint"
+      .flex.gap-2{style: "align-items: center;"}
+        = f.number_field :duration_minutes, class: "form-input", style: "width: 5rem;", min: 0, step: 1
+        %span.text-muted minutes
+
+  %button.btn.btn-ghost.btn-icon{type: "button", "data-action" => "click->nested-fields#remove", "aria-label" => "Remove step"}
+    ×

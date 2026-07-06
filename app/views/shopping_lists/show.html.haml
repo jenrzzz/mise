@@ -1,0 +1,41 @@
+- content_for(:title, "#{@shopping_list.display_name} - Mise")
+
+.page
+  .mb-4
+    = link_to shopping_lists_path, class: "btn btn-ghost" do
+      ← All lists
+
+  .page-header
+    .flex-between
+      %div
+        %h1.page-title= @shopping_list.display_name
+        %p.page-subtitle
+          = pluralize(@shopping_list.shopping_items.count, "item")
+          - if @shopping_list.meal_plan
+            &middot;
+            = link_to "from this meal plan", plan_path(week: @shopping_list.meal_plan.week_starting)
+      - if @shopping_list.completed?
+        = button_to "Reopen list", shopping_list_path(@shopping_list, status: "active"), method: :patch, class: "btn btn-ghost"
+      - else
+        = button_to "Done shopping", shopping_list_path(@shopping_list, status: "completed"), method: :patch, class: "btn btn-secondary"
+
+  = render "progress", shopping_list: @shopping_list
+
+  - if @items_by_section.none?
+    .empty-state
+      .empty-state-icon 🛒
+      %h2.empty-state-title Nothing here yet
+      %p.empty-state-text Add items below, or regenerate from your meal plan.
+  - else
+    - @items_by_section.each do |section, items|
+      %section.shopping-section
+        %h2.shopping-section-title= section.capitalize
+        %ul.shopping-items
+          - items.each do |item|
+            = render "shopping_item", item: item
+
+  %section.shopping-add
+    = form_with url: shopping_list_shopping_items_path(@shopping_list), method: :post, local: true do |f|
+      .refine-row
+        = text_field_tag "shopping_item[name]", nil, class: "form-input refine-input", placeholder: "Add something else… (e.g. paper towels)", autocomplete: "off"
+        = f.submit "Add", class: "btn btn-secondary"

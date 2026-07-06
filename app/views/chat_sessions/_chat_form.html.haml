@@ -1,0 +1,5 @@
+#chat-form-container.chat-form-container
+  = form_with url: chat_session_chat_messages_path(chat_session), method: :post, local: true do |f|
+    .chat-input-row
+      = f.text_field "chat_message[content]", class: "form-input chat-input", placeholder: "Ask the companions anything…", autocomplete: "off", autofocus: true
+      = f.submit "Send", class: "btn btn-primary"

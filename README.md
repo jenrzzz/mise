@@ -1,6 +1,6 @@
 ---
 
-# MISE
+# MISE - Meals, Ingredients, Shopping, Eating
 
 *Mise en place — everything in its place.*
 

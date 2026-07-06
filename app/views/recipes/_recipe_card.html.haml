@@ -1,0 +1,22 @@
+= link_to recipe_path(recipe), class: "card-link" do
+  .card.recipe-card
+    %h3.recipe-card-title= recipe.title
+
+    .recipe-card-meta
+      - if recipe.total_time > 0
+        .recipe-card-meta-item
+          %span ⏱
+          %span= "#{recipe.total_time} min"
+      .recipe-card-meta-item
+        %span 🍽
+        %span= pluralize(recipe.servings, "serving")
+      - if recipe.recipe_ingredients.any?
+        .recipe-card-meta-item
+          %span 🥕
+          %span= pluralize(recipe.recipe_ingredients.size, "ingredient")
+
+    - if recipe.tags.any?
+      .recipe-card-tags
+        - recipe.tags.each do |tag|
+          - tag_class = tag.category == "dietary" ? "tag tag-dietary" : (tag.category == "effort" ? "tag tag-effort" : "tag")
+          %span{class: tag_class}= tag.name

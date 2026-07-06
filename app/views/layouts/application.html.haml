@@ -1,0 +1,60 @@
+!!! 5
+%html
+  %head
+    %title= content_for(:title) || "Mise"
+    %meta{name: "viewport", content: "width=device-width,initial-scale=1"}
+    %meta{name: "apple-mobile-web-app-capable", content: "yes"}
+    %meta{name: "application-name", content: "Mise"}
+    %meta{name: "mobile-web-app-capable", content: "yes"}
+    %meta{name: "theme-color", content: "#c75d3a"}
+    = csrf_meta_tags
+    = csp_meta_tag
+    = yield :head
+    %link{rel: "icon", href: "/icon.png", type: "image/png"}
+    %link{rel: "icon", href: "/icon.svg", type: "image/svg+xml"}
+    %link{rel: "apple-touch-icon", href: "/icon.png"}
+    = stylesheet_link_tag :app, "data-turbo-track": "reload"
+    = javascript_importmap_tags
+
+  %body
+    .app-shell
+      / Desktop sidebar navigation
+      %nav.nav-sidebar{"aria-label" => "Main navigation"}
+        = link_to "M", root_path, class: "nav-logo"
+        = link_to recipes_path, class: "nav-item #{controller_name == 'recipes' ? 'active' : ''}" do
+          %span.nav-item-icon 📖
+          %span.nav-item-label Recipes
+        = link_to plan_path, class: "nav-item #{controller_name == 'meal_plans' ? 'active' : ''}" do
+          %span.nav-item-icon 📅
+          %span.nav-item-label Plan
+        = link_to shopping_lists_path, class: "nav-item #{controller_name.start_with?('shopping') ? 'active' : ''}" do
+          %span.nav-item-icon 🛒
+          %span.nav-item-label Shop
+        = link_to chat_path, class: "nav-item #{controller_name == 'chat_sessions' ? 'active' : ''}" do
+          %span.nav-item-icon 💬
+          %span.nav-item-label Chat
+
+      / Main content area
+      %main.app-content
+        - if flash[:notice]
+          .page
+            .flash.flash-notice= flash[:notice]
+        - if flash[:alert]
+          .page
+            .flash.flash-alert= flash[:alert]
+        = yield
+
+      / Mobile bottom navigation
+      %nav.nav-bottom{"aria-label" => "Main navigation"}
+        = link_to recipes_path, class: "nav-item #{controller_name == 'recipes' ? 'active' : ''}" do
+          %span.nav-item-icon 📖
+          %span.nav-item-label Recipes
+        = link_to plan_path, class: "nav-item #{controller_name == 'meal_plans' ? 'active' : ''}" do
+          %span.nav-item-icon 📅
+          %span.nav-item-label Plan
+        = link_to shopping_lists_path, class: "nav-item #{controller_name.start_with?('shopping') ? 'active' : ''}" do
+          %span.nav-item-icon 🛒
+          %span.nav-item-label Shop
+        = link_to chat_path, class: "nav-item #{controller_name == 'chat_sessions' ? 'active' : ''}" do
+          %span.nav-item-icon 💬
+          %span.nav-item-label Chat
