@@ -65,7 +65,7 @@ group :development, :test do
   gem "factory_bot_rails", "~> 6.5"
 
   # Faker for generating test data
-  gem "faker", "~> 3.5"
+  gem "faker", "~> 3.8"
   gem "html2haml"
 end
 
