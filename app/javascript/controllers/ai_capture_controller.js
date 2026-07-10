@@ -6,7 +6,12 @@ export default class extends Controller {
   static targets = ["submit", "status", "statusText"]
   static values = {
     messages: { type: Array, default: ["Working on it…"] },
-    interval: { type: Number, default: 2500 }
+    interval: { type: Number, default: 2500 },
+    autostart: { type: Boolean, default: false }
+  }
+
+  connect() {
+    if (this.autostartValue) this.start()
   }
 
   start() {

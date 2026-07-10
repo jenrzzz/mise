@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_05_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_10_063423) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -92,6 +92,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_05_000003) do
     t.index ["meal_plan_id", "date", "meal_type"], name: "index_planned_meals_on_meal_plan_id_and_date_and_meal_type"
     t.index ["meal_plan_id"], name: "index_planned_meals_on_meal_plan_id"
     t.index ["recipe_id"], name: "index_planned_meals_on_recipe_id"
+  end
+
+  create_table "recipe_captures", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "error_message"
+    t.bigint "household_id", null: false
+    t.text "input", null: false
+    t.bigint "recipe_id"
+    t.string "status", default: "pending", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_recipe_captures_on_household_id"
+    t.index ["recipe_id"], name: "index_recipe_captures_on_recipe_id"
   end
 
   create_table "recipe_ingredients", force: :cascade do |t|
@@ -192,6 +204,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_05_000003) do
   add_foreign_key "meal_plans", "households"
   add_foreign_key "planned_meals", "meal_plans"
   add_foreign_key "planned_meals", "recipes"
+  add_foreign_key "recipe_captures", "households"
+  add_foreign_key "recipe_captures", "recipes"
   add_foreign_key "recipe_ingredients", "ingredients"
   add_foreign_key "recipe_ingredients", "recipes"
   add_foreign_key "recipe_steps", "recipes"

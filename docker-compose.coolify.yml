@@ -27,6 +27,10 @@ services:
     environment:
       <<: *env
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      # Thruster kills connections whose response takes >30s by default;
+      # synchronous AI actions (refine) can run longer.
+      HTTP_WRITE_TIMEOUT: "180"
+      HTTP_IDLE_TIMEOUT: "180"
     expose:
       - "80"
     healthcheck:

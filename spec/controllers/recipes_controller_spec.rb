@@ -42,16 +42,25 @@ RSpec.describe RecipesController, type: :controller do
   end
 
   describe "POST #capture" do
-    context "when extraction succeeds" do
-      before { stub_recipe_ai!(extracted_recipe_data) }
+    context "when the AI is configured" do
+      before { allow(RecipeAI).to receive(:configured?).and_return(true) }
 
-      it "creates the recipe and redirects to it" do
+      it "creates a pending capture, enqueues the job, and redirects to the progress page" do
         expect {
           post :capture, params: { input: "mom's chili: brown a pound of beef..." }
-        }.to change(Recipe, :count).by(1)
+        }.to change(RecipeCapture, :count).by(1)
+          .and have_enqueued_job(RecipeCaptureJob)
 
-        expect(response).to redirect_to(Recipe.last)
-        expect(flash[:notice]).to match(/captured/i)
+        capture = RecipeCapture.last
+        expect(capture).to be_pending
+        expect(response).to redirect_to(recipe_capture_path(capture))
+      end
+
+      it "re-renders the capture page when the input is blank" do
+        post :capture, params: { input: "   " }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(flash[:alert]).to match(/something to work with/i)
       end
     end
 
@@ -63,17 +72,6 @@ RSpec.describe RecipesController, type: :controller do
 
         expect(response).to redirect_to(new_recipe_path(manual: 1))
         expect(flash[:alert]).to match(/API key/i)
-      end
-    end
-
-    context "when extraction fails" do
-      it "re-renders the capture page preserving the input" do
-        stub_recipe_ai!("no json here")
-
-        post :capture, params: { input: "my mystery text" }
-
-        expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include("my mystery text")
       end
     end
   end

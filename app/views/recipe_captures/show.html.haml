@@ -1,0 +1,22 @@
+- content_for(:title, "Capturing Recipe - Mise")
+- content_for(:head) do
+  -# Fallback if the stream socket drops: the job's refresh broadcast normally
+  -# reloads this page the moment the capture resolves.
+  %meta{ "http-equiv" => "refresh", content: "15" }
+
+= turbo_stream_from @capture
+
+.page
+  .page-header
+    %h1.page-title Capturing your recipe
+    %p.page-subtitle Long recipes can take a minute — this page will update on its own.
+
+  .capture-box{ data: { controller: "ai-capture",
+                        ai_capture_autostart_value: true,
+                        ai_capture_messages_value: [ "Reading your recipe…", "Sorting the ingredients…", "Numbering the steps…", "Tasting for seasoning…", "Almost plated…" ].to_json } }
+    .capture-status{ data: { ai_capture_target: "status" } }
+      %span.capture-spinner{ "aria-hidden" => "true" }
+      %span.capture-status-text{ data: { ai_capture_target: "statusText" }, "aria-live" => "polite" } Reading your recipe…
+
+    .capture-actions.mt-3
+      = link_to "Back to recipes", recipes_path, class: "btn btn-ghost"

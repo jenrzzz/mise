@@ -41,19 +41,24 @@ class RecipesController < ApplicationController
 
   # AI-first intake: freeform text, a URL, or rough notes -> saved recipe
   def capture
-    @input = params[:input].to_s
-    data = RecipeAI::Extractor.new.extract(@input)
-    recipe = RecipeAI::Builder.new(@household).create!(data)
+    @input = params[:input].to_s.strip
 
-    redirect_to recipe, notice: "Recipe captured. Give it a once-over — you can refine anything below."
-  rescue RecipeAI::NotConfiguredError
-    redirect_to new_recipe_path(manual: 1),
-                alert: "AI capture needs an Anthropic API key (set ANTHROPIC_API_KEY). Here's the manual form instead."
-  rescue RecipeAI::Error, RubyLLM::Error, ActiveRecord::RecordInvalid => e
-    flash.now[:alert] = capture_error_message(e)
-    @recipe = @household.recipes.build(servings: 4)
-    @manual = false
-    render :new, status: :unprocessable_entity
+    unless RecipeAI.configured?
+      return redirect_to new_recipe_path(manual: 1),
+                         alert: "AI capture needs an Anthropic API key (set ANTHROPIC_API_KEY). Here's the manual form instead."
+    end
+
+    if @input.blank?
+      flash.now[:alert] = "Give me something to work with — paste a recipe, a link, or describe the dish"
+      @recipe = @household.recipes.build(servings: 4)
+      @manual = false
+      return render :new, status: :unprocessable_entity
+    end
+
+    capture = @household.recipe_captures.create!(input: @input)
+    RecipeCaptureJob.perform_later(capture.id)
+
+    redirect_to recipe_capture_path(capture), status: :see_other
   end
 
   # Natural-language edits: "make it dairy-free", "double it", "it was 2 tbsp"
@@ -97,11 +102,7 @@ class RecipesController < ApplicationController
   private
 
   def capture_error_message(error)
-    case error
-    when RecipeAI::Error then error.message
-    when ActiveRecord::RecordInvalid then "The extracted recipe didn't hold together (#{error.record.errors.full_messages.to_sentence}). Try adding a bit more detail."
-    else "The AI service hit a snag (#{error.class.name.demodulize}). Give it another try in a moment."
-    end
+    RecipeCapture.failure_message_for(error)
   end
 
   def set_recipe

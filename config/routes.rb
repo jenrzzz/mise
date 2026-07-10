@@ -8,6 +8,7 @@ Rails.application.routes.draw do
       post :refine # natural-language edits to an existing recipe
     end
   end
+  resources :recipe_captures, only: %i[show] # AI capture progress/result pages
   resources :ingredients, only: %i[index show new create edit update]
   resources :tags, only: %i[index]
 
