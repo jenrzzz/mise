@@ -27,7 +27,7 @@
         = link_to recipes_path(tag: tag.id), class: "filter-chip #{params[:tag] == tag.id.to_s ? 'active' : ''}" do
           = tag.name
 
-  = turbo_frame_tag "recipes" do
+  = turbo_frame_tag "recipes", target: "_top" do
     - if @recipes.any?
       .grid.grid-cards
         - @recipes.each do |recipe|
