@@ -84,4 +84,35 @@ RSpec.describe Companions::Responder do
     expect(fake.instructions).to include("Weeknight Chili")
     expect(fake.instructions).to include("Chef Saffron")
   end
+
+  it "answers in one piece with no tools when consulted through hob" do
+    fake = stub_ai_gateway!("[maggie]\nSoup. Always soup.")
+    consult = ChatSession.open_consultation(household, agent: "marley")
+    consult.chat_messages.create!(role: "user", content: "What can we do with leeks?")
+    expect(Turbo::StreamsChannel).not_to receive(:broadcast_append_to)
+    expect(Turbo::StreamsChannel).not_to receive(:broadcast_remove_to)
+
+    messages = described_class.new(consult, tools: false, broadcast: false).respond!
+
+    expect(messages.map(&:content)).to eq([ "Soup. Always soup." ])
+    expect(fake.tools).to be_empty
+    expect(fake.instructions).to include("no tools in this conversation")
+    expect(fake.instructions).to include("This conversation is with marley")
+  end
+
+  it "tells the companions what the household has said about food" do
+    create(:preference, :allergy, household: household, member: "tessa")
+    create(:preference, :craving, household: household, member: "tessa", until_on: Date.new(2026, 12, 24))
+    create(:preference, household: household, member: "jenner", kind: "dislike", subject: "raw tomato")
+    create(:preference, :ended, household: household, member: "jenner", subject: "beets")
+    fake = stub_ai_gateway!("[saffron]\nNoted.")
+    ask!("dinner?")
+
+    responder.respond!
+
+    expect(fake.instructions).to include("- tessa: allergy: shellfish; craving: pickles (until Dec 24)")
+    expect(fake.instructions).to include("- jenner: dislike: raw tomato")
+    expect(fake.instructions).not_to include("beets")
+    expect(fake.instructions).not_to include("Who is asking")
+  end
 end

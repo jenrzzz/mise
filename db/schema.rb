@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_10_063423) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_21_120002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -44,9 +44,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_10_063423) do
     t.string "context_type", default: "freeform", null: false
     t.datetime "created_at", null: false
     t.bigint "household_id", null: false
+    t.string "source", default: "app", null: false
     t.string "title"
     t.datetime "updated_at", null: false
     t.index ["household_id", "context_type", "context_id"], name: "idx_on_household_id_context_type_context_id_d0fb2941a9"
+    t.index ["household_id", "source"], name: "index_chat_sessions_on_household_id_and_source"
     t.index ["household_id"], name: "index_chat_sessions_on_household_id"
   end
 
@@ -92,6 +94,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_10_063423) do
     t.index ["meal_plan_id", "date", "meal_type"], name: "index_planned_meals_on_meal_plan_id_and_date_and_meal_type"
     t.index ["meal_plan_id"], name: "index_planned_meals_on_meal_plan_id"
     t.index ["recipe_id"], name: "index_planned_meals_on_recipe_id"
+  end
+
+  create_table "preferences", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "ended_at"
+    t.string "ended_by"
+    t.bigint "household_id", null: false
+    t.string "kind", null: false
+    t.string "member", null: false
+    t.text "note"
+    t.string "source", default: "app", null: false
+    t.string "subject", null: false
+    t.date "until_on"
+    t.datetime "updated_at", null: false
+    t.index ["household_id", "ended_at"], name: "index_preferences_on_household_id_and_ended_at"
+    t.index ["household_id", "member"], name: "index_preferences_on_household_id_and_member"
+    t.index ["household_id"], name: "index_preferences_on_household_id"
   end
 
   create_table "recipe_captures", force: :cascade do |t|
@@ -204,6 +223,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_10_063423) do
   add_foreign_key "meal_plans", "households"
   add_foreign_key "planned_meals", "meal_plans"
   add_foreign_key "planned_meals", "recipes"
+  add_foreign_key "preferences", "households"
   add_foreign_key "recipe_captures", "households"
   add_foreign_key "recipe_captures", "recipes"
   add_foreign_key "recipe_ingredients", "ingredients"

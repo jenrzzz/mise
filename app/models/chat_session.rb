@@ -1,22 +1,51 @@
 class ChatSession < ApplicationRecord
   CONTEXT_TYPES = %w[freeform recipe meal_plan].freeze
+  # Where a session came from: the kitchen chat in the app, or a
+  # consultation an agent opened through hob's sentinel (docs/HOB.md).
+  APP = "app".freeze
+  SOURCE_FORMAT = /\A(app|hob:[a-z0-9._-]+)\z/
 
   belongs_to :household
   has_many :chat_messages, dependent: :destroy
 
   validates :context_type, presence: true, inclusion: { in: CONTEXT_TYPES }
+  validates :source, presence: true, format: { with: SOURCE_FORMAT }
 
   scope :recent, -> { order(updated_at: :desc) }
+  scope :app, -> { where(source: APP) }
+  scope :consultations, -> { where("source LIKE 'hob:%'") }
 
+  # The app's one session per context. A consultation never comes back
+  # from here, whatever context it was opened on.
   def self.for_context(household, context)
     case context
     when Recipe
-      household.chat_sessions.find_or_create_by!(context_type: "recipe", context_id: context.id)
+      household.chat_sessions.app.find_or_create_by!(context_type: "recipe", context_id: context.id)
     when MealPlan
-      household.chat_sessions.find_or_create_by!(context_type: "meal_plan", context_id: context.id)
+      household.chat_sessions.app.find_or_create_by!(context_type: "meal_plan", context_id: context.id)
     else
-      household.chat_sessions.find_or_create_by!(context_type: "freeform", context_id: nil)
+      household.chat_sessions.app.find_or_create_by!(context_type: "freeform", context_id: nil)
     end
+  end
+
+  # A fresh session for an agent's consultation, on the same contexts the
+  # app's chat has, remembered so the agent can carry the conversation on.
+  def self.open_consultation(household, agent:, context: nil, title: nil)
+    context_type, context_id = case context
+    when Recipe then [ "recipe", context.id ]
+    when MealPlan then [ "meal_plan", context.id ]
+    else [ "freeform", nil ]
+    end
+    household.chat_sessions.create!(context_type: context_type, context_id: context_id, source: "hob:#{agent}", title: title)
+  end
+
+  def consultation?
+    source.start_with?("hob:")
+  end
+
+  # The agent a consultation belongs to; nil for the app's own sessions.
+  def agent
+    source.delete_prefix("hob:") if consultation?
   end
 
   def context

@@ -31,6 +31,11 @@ Rails.application.routes.draw do
     resources :chat_messages, only: %i[create]
   end
 
+  # hob's sentinel (docs/HOB.md): the manifest of what mise offers agents, and
+  # the signed door each capability is delivered through. Names have dots.
+  get "hob/capabilities", to: "sentinel#index", as: :hob_capabilities
+  post "hob/capabilities/:name", to: "sentinel#call", as: :hob_capability, name: %r{[^/]+}
+
   # Health check for load balancers
   get "up" => "rails/health#show", as: :rails_health_check
 

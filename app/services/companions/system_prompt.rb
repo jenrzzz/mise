@@ -4,7 +4,7 @@ module Companions
   module SystemPrompt
     module_function
 
-    def build(chat_session)
+    def build(chat_session, tools: true)
       <<~PROMPT
         You are the two kitchen companions of Mise, a household meal-planning app.
         Today is #{Date.current.strftime('%A, %B %-d, %Y')}.
@@ -34,6 +34,25 @@ module Companions
         essays, no bullet-point lectures unless asked. Never invent facts about the
         household you weren't given.
 
+        #{tools_section(tools)}
+        #{household_section(chat_session.household)}
+        #{asking_section(chat_session)}
+        ## Context
+
+        #{ContextBuilder.new(chat_session).build}
+      PROMPT
+    end
+
+    def tools_section(tools)
+      return <<~TEXT unless tools
+        ## What you can do
+
+        You have no tools in this conversation: advise, suggest, and explain, but you
+        cannot change the plan, the list, or the collection. If the user wants
+        something done, say what you would do and let them do it.
+      TEXT
+
+      <<~TEXT
         ## What you can do
 
         You have tools. Use them when the user wants action, not just talk:
@@ -44,11 +63,40 @@ module Companions
 
         When you take an action, say so naturally — don't recite tool output. When a
         request is ambiguous (which day? how many servings?), just ask.
+      TEXT
+    end
 
-        ## Context
+    # What the household has said about food, per member: allergies are
+    # absolute, diets and dislikes are standing, cravings and aversions are
+    # about now. Nothing when nothing has been recorded.
+    def household_section(household)
+      preferences = household.preferences.active.ordered.group_by(&:member)
+      return "" if preferences.empty?
 
-        #{ContextBuilder.new(chat_session).build}
-      PROMPT
+      lines = preferences.map do |member, rows|
+        "- #{member}: #{rows.map(&:to_s).join('; ')}"
+      end
+      <<~TEXT
+        ## The household
+
+        What its members have told you about food. An allergy is absolute; a diet or a
+        dislike is standing; a craving or an aversion is about right now, and a date is
+        when it is expected to pass. Weigh these before you suggest anything.
+        #{lines.join("\n")}
+      TEXT
+    end
+
+    def asking_section(chat_session)
+      return "" unless chat_session.consultation?
+
+      <<~TEXT
+        ## Who is asking
+
+        This conversation is with #{chat_session.agent}, an assistant acting for the
+        household through hob, not a person at the stove. It will relay your answer.
+        Speak as you would to the family, and be exact about anything you did or would
+        do so it can be passed on faithfully.
+      TEXT
     end
   end
 end

@@ -167,10 +167,19 @@ ChatSession
 
 ---
 
+## hob
+
+The household's agents (Tessa's Muse, Jenner's, a person's own Claude Code)
+reach the kitchen through [hob](https://github.com/jenrzzz/hob)'s sentinel:
+recipes, the week's plan, the shopping list, each member's cravings and
+aversions, and a word with the chefs, as `mise.*` capabilities mise hosts
+itself and hob delivers to with a signed POST. [docs/HOB.md](docs/HOB.md)
+is the contract.
+
 ## Future Ideas
 
 - **Household members** — Tessa can add to the list, check things off, see the plan
-- **Dietary constraints** — allergies, preferences, auto-filter recipes
+- **Dietary constraints** — allergies and preferences are recorded (`preferences`, and the chefs read them); auto-filtering recipes by them is not
 - **Cost tracking** — receipt data builds price history, budget awareness
 - **Nutrition awareness** — gentle, not preachy
 - **Leftover tracking** — "You have half that roast chicken, here's what to do with it"

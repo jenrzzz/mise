@@ -2,13 +2,20 @@ module Companions
   # Runs one companion turn: assembles instructions + history + tools, streams
   # the reply into the chat UI, then persists the final segments as messages
   # attributed to Saffron or Maggie.
+  #
+  # A consultation through hob (Sentinel::Capabilities::ChefsAsk) has no UI
+  # to stream into and may not be allowed to act: `broadcast: false` answers
+  # in one piece, and `tools: false` gives the companions advice to give and
+  # nothing to do.
   class Responder
     SEGMENT_RE = /\[(saffron|maggie)\]/i
     BROADCAST_INTERVAL = 0.25 # seconds between streaming re-renders
     HISTORY_LIMIT = 40 # newest messages replayed; hob will do this properly
 
-    def initialize(chat_session)
+    def initialize(chat_session, tools: true, broadcast: true)
       @session = chat_session
+      @tools = tools
+      @broadcast = broadcast
     end
 
     def respond!
@@ -23,7 +30,7 @@ module Companions
       messages = persist_segments(response.content.to_s)
       AIGateway.record_usage!(chat: chat, role: :companion,
                               ref: "chat_session/#{@session.id}", household: @session.household)
-      broadcast_final(messages)
+      broadcast_final(messages) if @broadcast
       messages
     end
 
@@ -40,7 +47,7 @@ module Companions
     private
 
     def build_chat(except:)
-      chat = AIGateway.chat(role: :companion).with_instructions(SystemPrompt.build(@session))
+      chat = AIGateway.chat(role: :companion).with_instructions(SystemPrompt.build(@session, tools: @tools))
 
       @session.ordered_messages.conversational.where.not(id: except.id)
               .last(HISTORY_LIMIT).each do |message|
@@ -48,6 +55,8 @@ module Companions
         content = "[#{message.speaker}]\n#{content}" if message.speaker.present?
         chat.add_message(role: message.role.to_sym, content: content)
       end
+
+      return chat unless @tools
 
       chat.with_tools(
         Tools::SearchRecipes.new(@session),
@@ -58,6 +67,8 @@ module Companions
     end
 
     def stream(chat, user_content)
+      return chat.ask(user_content) unless @broadcast
+
       buffer = +""
       last_broadcast_at = 0.0
 
