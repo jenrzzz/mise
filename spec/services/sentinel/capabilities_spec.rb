@@ -288,7 +288,7 @@ RSpec.describe Sentinel::Capabilities do
       expect { run("mise.chefs.ask", "message" => "hi") }.to raise_error(Sentinel::Unavailable, /API key/)
 
       fake = stub_ai_gateway!("x")
-      allow(fake).to receive(:ask).and_raise(RubyLLM::Error.new(nil, "overloaded"))
+      allow(fake).to receive(:ask).and_raise(RubyLLM::Error.new("overloaded"))
       expect { run("mise.chefs.ask", "message" => "hi") }.to raise_error(Sentinel::Unavailable, /overloaded/)
     end
   end

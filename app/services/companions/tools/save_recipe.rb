@@ -3,7 +3,7 @@ module Companions
     class SaveRecipe < Base
       description "Save a recipe composed in this conversation to the household's " \
                   "collection. Provide the complete recipe."
-      params(
+      parameters(
         {
           type: "object",
           properties: { recipe: RecipeAI::RecipeSchema::JSON_SCHEMA.except(:required) },

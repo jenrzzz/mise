@@ -3,9 +3,9 @@ module Companions
     class SearchRecipes < Base
       description "Search the household's recipe collection. All arguments are " \
                   "optional; no arguments returns the most recent recipes."
-      param :query, desc: "Match against title and description", required: false
-      param :max_total_minutes, type: "integer", desc: "Only recipes at or under this total time", required: false
-      param :tag, desc: "Only recipes with this tag name (e.g. 'weeknight', 'vegetarian')", required: false
+      parameter :query, description: "Match against title and description", required: false
+      parameter :max_total_minutes, type: "integer", description: "Only recipes at or under this total time", required: false
+      parameter :tag, description: "Only recipes with this tag name (e.g. 'weeknight', 'vegetarian')", required: false
 
       def name = "search_recipes"
 

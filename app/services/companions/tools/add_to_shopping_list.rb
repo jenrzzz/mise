@@ -3,7 +3,7 @@ module Companions
     class AddToShoppingList < Base
       description "Add items to the household's shopping list (the current active " \
                   "list, or a fresh one if there isn't one)."
-      params(
+      parameters(
         {
           type: "object",
           properties: {
