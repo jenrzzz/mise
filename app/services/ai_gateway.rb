@@ -35,8 +35,8 @@ module AIGateway
       household: household,
       role: role.to_s,
       model: model_for(role),
-      input_tokens: assistant_messages.sum { |m| m.input_tokens.to_i },
-      output_tokens: assistant_messages.sum { |m| m.output_tokens.to_i },
+      input_tokens: assistant_messages.sum { |m| m.tokens&.input.to_i },
+      output_tokens: assistant_messages.sum { |m| m.tokens&.output.to_i },
       ref: ref
     )
   rescue StandardError => e

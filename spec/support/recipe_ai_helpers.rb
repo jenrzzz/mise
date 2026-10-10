@@ -1,5 +1,5 @@
 module RecipeAIHelpers
-  FakeMessage = Struct.new(:role, :content, :input_tokens, :output_tokens)
+  FakeMessage = Struct.new(:role, :content, :tokens)
 
   # A minimal chainable stand-in for a RubyLLM::Chat, with just enough surface
   # for the extractor (schema), the companions responder (tools, streaming,
@@ -31,7 +31,7 @@ module RecipeAIHelpers
     end
 
     def add_message(attrs)
-      @messages << FakeMessage.new(attrs[:role], attrs[:content], nil, nil)
+      @messages << FakeMessage.new(attrs[:role], attrs[:content], nil)
       self
     end
 
@@ -41,11 +41,11 @@ module RecipeAIHelpers
       if block && @response_content.is_a?(String)
         midpoint = @response_content.length / 2
         [ @response_content[0...midpoint], @response_content[midpoint..] ].each do |part|
-          block.call(FakeMessage.new(:assistant, part, nil, nil)) if part.present?
+          block.call(FakeMessage.new(:assistant, part, nil)) if part.present?
         end
       end
 
-      response = FakeMessage.new(:assistant, @response_content, 100, 50)
+      response = FakeMessage.new(:assistant, @response_content, RubyLLM::Tokens.new(input: 100, output: 50))
       @messages << response
       response
     end

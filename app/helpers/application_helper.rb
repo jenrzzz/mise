@@ -1,4 +1,15 @@
 module ApplicationHelper
+  # Only http(s) URLs are safe to render as a clickable href; anything else
+  # (e.g. a javascript: URI) could execute script if it ended up in source_url.
+  def safe_http_url(url)
+    return nil if url.blank?
+
+    uri = URI.parse(url)
+    uri.to_s if uri.is_a?(URI::HTTP) && uri.host.present?
+  rescue URI::InvalidURIError
+    nil
+  end
+
   # Context-appropriate conversation starters for the companion chat
   def quick_prompts_for(chat_session)
     case chat_session.context_type

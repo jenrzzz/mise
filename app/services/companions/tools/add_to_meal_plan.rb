@@ -3,10 +3,10 @@ module Companions
     class AddToMealPlan < Base
       description "Add a recipe from the collection to the meal plan. Without a " \
                   "date, picks the first day this week that doesn't have that meal planned."
-      param :recipe_id, type: "integer", desc: "ID of the recipe to plan"
-      param :date, desc: "YYYY-MM-DD", required: false
-      param :meal_type, desc: "breakfast, lunch, dinner, or snack (default dinner)", required: false
-      param :servings, type: "integer", desc: "Override the recipe's servings", required: false
+      parameter :recipe_id, type: "integer", description: "ID of the recipe to plan"
+      parameter :date, description: "YYYY-MM-DD", required: false
+      parameter :meal_type, description: "breakfast, lunch, dinner, or snack (default dinner)", required: false
+      parameter :servings, type: "integer", description: "Override the recipe's servings", required: false
 
       def name = "add_to_meal_plan"
 
