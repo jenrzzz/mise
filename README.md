@@ -176,6 +176,12 @@ aversions, and a word with the chefs, as `mise.*` capabilities mise hosts
 itself and hob delivers to with a signed POST. [docs/HOB.md](docs/HOB.md)
 is the contract.
 
+## iOS
+
+[`ios/`](ios/README.md) is a native shell around the site: four web-view tabs
+under a native tab bar, and a share extension that sends links and recipe text
+to `/recipes/capture`. Sign-in is Authelia's portal, inside the app.
+
 ## Future Ideas
 
 - **Household members** — Tessa can add to the list, check things off, see the plan

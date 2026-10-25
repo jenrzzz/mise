@@ -1,0 +1,138 @@
+# XcodeGen spec for the Mise iOS app. Regenerate the project with:
+#
+#   xcodegen generate      (from this directory; bin/build does it)
+#
+# The generated Mise.xcodeproj is ignored by git; this file is the source of truth.
+name: Mise
+
+options:
+  bundleIdPrefix: place.amber
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "17.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    TARGETED_DEVICE_FAMILY: "1,2"          # iPhone + iPad
+    CODE_SIGN_STYLE: Automatic
+    # Set DEVELOPMENT_TEAM in Xcode (Signing & Capabilities) or pass it on the
+    # xcodebuild command line to install on a phone. Simulator builds don't need it.
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+
+targets:
+  Mise:
+    type: application
+    platform: iOS
+    sources:
+      - path: Mise
+        excludes:
+          - "Info.plist"
+          - "Mise.entitlements"
+      # ShareSession + ShellTheme — compiled into the app and the extension alike.
+      - path: Shared
+    dependencies:
+      - target: MiseShare
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: place.amber.mise
+        PRODUCT_NAME: Mise
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Mise/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    entitlements:
+      path: Mise/Mise.entitlements
+      properties:
+        # Shared with the share extension: the server URL and the signed-in
+        # web view's cookies it posts with (see ShareSession).
+        com.apple.security.application-groups:
+          - group.place.amber.mise
+    info:
+      path: Mise/Info.plist
+      properties:
+        CFBundleDisplayName: Mise
+        CFBundleName: Mise
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        # WebKit's file picker offers "Take Photo" for any image input; without
+        # this key that choice crashes the app.
+        NSCameraUsageDescription: Mise uses the camera when you add a photo, like a recipe card or a receipt.
+        # Production is HTTPS; this only permits plain HTTP to LAN/localhost for
+        # pointing the app at a dev server.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # Referenced from Settings.bundle so the defaults registered at launch match.
+        MiseDefaultServerURL: "https://mise.amber.place"
+
+  # The share sheet entry: "Share → Mise" on a link or a block of text. Posts
+  # it to /recipes/capture as the signed-in app (see ShareSession); the chefs
+  # extract the recipe in the background. No UI beyond one card.
+  MiseShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: MiseShare
+        excludes:
+          - "Info.plist"
+          - "MiseShare.entitlements"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: place.amber.mise.share
+        PRODUCT_NAME: MiseShare
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: MiseShare/Info.plist
+        SKIP_INSTALL: YES
+    entitlements:
+      path: MiseShare/MiseShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.place.amber.mise
+    info:
+      path: MiseShare/Info.plist
+      properties:
+        CFBundleDisplayName: Mise
+        CFBundleName: MiseShare
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+
+schemes:
+  Mise:
+    build:
+      targets:
+        Mise: all
+    run:
+      config: Debug
+    archive:
+      config: Release

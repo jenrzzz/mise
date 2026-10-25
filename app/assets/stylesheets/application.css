@@ -252,6 +252,17 @@ body {
   padding: var(--space-3) var(--space-2);
 }
 
+/* Inside the iOS app: its native tab bar replaces both navs */
+.mise-shell .nav-bottom,
+.mise-shell .nav-sidebar {
+  display: none;
+}
+
+.mise-shell .app-content {
+  padding-bottom: 0;
+  padding-left: 0;
+}
+
 .nav-logo {
   font-size: var(--font-size-xl);
   font-weight: 700;

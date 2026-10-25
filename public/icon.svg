@@ -1,3 +1,6 @@
-<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="256" cy="256" r="256" fill="red"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112.64" fill="#c75d3a"/>
+  <circle cx="198.32" cy="300.4" r="104" fill="#a84d2e" fill-opacity="0.55"/><circle cx="190" cy="290" r="104" fill="#fdfbf7"/><circle cx="190" cy="290" r="83.2" fill="#f5f0e8"/><circle cx="190" cy="294.16" r="58.2" fill="#4a6741"/>
+  <circle cx="351.92" cy="183.4" r="74" fill="#a84d2e" fill-opacity="0.55"/><circle cx="346" cy="176" r="74" fill="#fdfbf7"/><circle cx="346" cy="176" r="59.2" fill="#f5f0e8"/><circle cx="346" cy="178.96" r="41.4" fill="#d4a03a"/>
+  <circle cx="366.48" cy="351.6" r="56" fill="#a84d2e" fill-opacity="0.55"/><circle cx="362" cy="346" r="56" fill="#fdfbf7"/><circle cx="362" cy="346" r="44.8" fill="#f5f0e8"/><circle cx="362" cy="348.24" r="31.4" fill="#a84d2e"/>
 </svg>
