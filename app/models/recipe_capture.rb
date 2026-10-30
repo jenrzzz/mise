@@ -14,6 +14,7 @@ class RecipeCapture < ApplicationRecord
     case error
     when RecipeAI::Error then error.message
     when ActiveRecord::RecordInvalid then "The extracted recipe didn't hold together (#{error.record.errors.full_messages.to_sentence}). Try adding a bit more detail."
+    when RubyLLM::Error then "The AI service hit a snag (#{error.class.name.demodulize}: #{error.message}). Give it another try in a moment."
     else "The AI service hit a snag (#{error.class.name.demodulize}). Give it another try in a moment."
     end
   end
