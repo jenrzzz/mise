@@ -12,6 +12,7 @@ class RecipeCaptureJob < ApplicationJob
       recipe = RecipeAI::Builder.new(capture.household).create!(data)
       capture.update!(status: :completed, recipe: recipe)
     rescue RecipeAI::Error, RubyLLM::Error, ActiveRecord::RecordInvalid => e
+      Rails.logger.error("RecipeCaptureJob failed: #{e.class} #{e.message}")
       capture.update!(status: :failed, error_message: RecipeCapture.failure_message_for(e))
     rescue StandardError => e
       Rails.logger.error("RecipeCaptureJob failed: #{e.class} #{e.message}")

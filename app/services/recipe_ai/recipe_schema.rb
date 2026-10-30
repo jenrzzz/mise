@@ -1,7 +1,9 @@
 module RecipeAI
   # JSON schema shared by extraction and refinement. Passed to ruby_llm's
   # with_schema (enforced natively on providers that support it) and embedded
-  # in the prompt for those that don't.
+  # in the prompt for those that don't. Anthropic's native structured outputs
+  # reject any object schema that omits `additionalProperties: false` with a
+  # 400, so every object level here sets it explicitly.
   module RecipeSchema
     INGREDIENT = {
       type: "object",
@@ -13,7 +15,8 @@ module RecipeAI
         optional: { type: "boolean" },
         category: { type: "string", enum: Ingredient::CATEGORIES }
       },
-      required: %w[name quantity unit preparation optional category]
+      required: %w[name quantity unit preparation optional category],
+      additionalProperties: false
     }.freeze
 
     STEP = {
@@ -22,7 +25,8 @@ module RecipeAI
         instruction: { type: "string", description: "One discrete action, imperative voice" },
         duration_minutes: { type: [ "integer", "null" ], description: "Only when stated or strongly implied" }
       },
-      required: %w[instruction duration_minutes]
+      required: %w[instruction duration_minutes],
+      additionalProperties: false
     }.freeze
 
     TAG = {
@@ -31,7 +35,8 @@ module RecipeAI
         name: { type: "string", description: "Short lowercase tag (e.g. 'italian', 'vegetarian', 'weeknight')" },
         category: { type: "string", enum: Tag::CATEGORIES }
       },
-      required: %w[name category]
+      required: %w[name category],
+      additionalProperties: false
     }.freeze
 
     JSON_SCHEMA = {
@@ -48,7 +53,8 @@ module RecipeAI
         tags: { type: "array", items: TAG },
         change_summary: { type: [ "string", "null" ], description: "Only when revising an existing recipe: one sentence describing what changed" }
       },
-      required: %w[title description servings prep_time_minutes cook_time_minutes source_notes ingredients steps tags change_summary]
+      required: %w[title description servings prep_time_minutes cook_time_minutes source_notes ingredients steps tags change_summary],
+      additionalProperties: false
     }.freeze
 
     def self.as_prompt_json
