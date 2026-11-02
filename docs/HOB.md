@@ -10,7 +10,8 @@ against the household and answers JSON, which becomes the request's result.
 ## The door
 
 ```
-GET  /hob/capabilities         the manifest: { surface: "mise", capabilities: [{ name, description, kind, realm, input_schema }] }
+GET  /hob/capabilities         the manifest: { surface: "mise", capabilities: [{ name, description, kind, realm, input_schema }] },
+                               signed with mise's plugin key once hob has handed it one
 POST /hob/capabilities/:name   a delivery from hob's sentinel, signed
 ```
 
@@ -31,18 +32,52 @@ not there (`Sentinel::NotFound`), 422 for the caller's mistake
 (`Sentinel::Error`, a validation, a bad date), 503 when mise cannot do it
 right now (`Sentinel::Unavailable`: no AI key, a model that failed).
 
-There is no key of mise's own in this: hob registers, hob signs, mise
-verifies. hob sets the secret from its side:
+While hob rotates the secret it signs each delivery with both the old one
+and the new one, so `Signature.verify` accepts any matching `v1`.
+
+hob mints every credential and sets it from its side:
 
 ```sh
-bin/rails "hob:surface:register[mise,https://mise.amber.place]" APP=<mise's coolify app uuid>   # on hob
+bin/rails "hob:surface:register[mise,https://mise.amber.place]" APP=<mise's coolify app uuid>   # on hob, once
+bin/rails "hob:surface:rotate[mise]" APP=<mise's coolify app uuid>                               # on hob, to rotate
 ```
 
-which fetches the manifest, mints the secret, sets it on this app as
-`HOB_WEBHOOK_SECRET` (`docker-compose.coolify.yml` passes it through), and
-registers a webhook capability per entry at `/hob/capabilities/<name>`.
-Re-running follows the manifest and rotates the secret, so after adding a
-capability here, run it again.
+Registering fetches the manifest, registers a webhook capability per entry
+at `/hob/capabilities/<name>`, and sets on this app (`docker-compose.coolify.yml`
+passes them through):
+
+| variable | what it is |
+|---|---|
+| `HOB_WEBHOOK_SECRET` | what hob signs deliveries with; mise verifies |
+| `HOB_PLUGIN_KEY` | mise's own key: it signs what mise tells hob |
+| `HOB_PLUGIN_ID` | mise's installation id at hob (`mise`) |
+| `HOB_PLUGIN_URL` | where hob is, for announcing |
+
+### Signing (hob's PLUGINS.md, Phase 1b)
+
+Once `HOB_PLUGIN_KEY` is set, mise signs the manifest it serves, so hob can
+tell it is mise's and not whoever answers at this address. hob's GET carries
+`X-Hob-Installation` and a fresh `X-Hob-Nonce`; mise answers with
+
+```
+X-Hob-Manifest-Signature: rev=<boot time>,kid=<delivery key id>,v1=<hex HMAC-SHA256(HOB_PLUGIN_KEY, payload)>
+payload = "hob-manifest.v1\n<installation>\n<rev>\n<nonce>\n<kid>\n<raw body>"
+```
+
+`rev` is when this process booted (hob refuses a revision older than the
+last one it read), and `kid` is the first 16 hex of
+`SHA256("hob-delivery-key.v1\n" + HOB_WEBHOOK_SECRET)`: which delivery
+secret mise holds, without saying it. That is how hob learns a rotation has
+landed; until it has, it keeps signing deliveries with the old secret too.
+Once hob has read one signed manifest from mise, it refuses an unsigned one.
+
+After the web server boots, mise announces itself
+(`config/initializers/hob_announcement.rb`, `Sentinel::Announcement`): a
+signed POST to `<HOB_PLUGIN_URL>/v1/plugins/announce`, which has hob re-read
+the manifest. So a capability a deploy adds reaches hob on its own. It
+waits there, unusable, until a person at hob accepts it. The rotation hob
+started is confirmed the same way. Before mise has a key (or if hob is
+away), nothing changes: a person at hob runs `hob:surface:refresh[mise]`.
 
 ## What mise offers
 
@@ -124,9 +159,10 @@ finish inside hob's 60-second delivery timeout; a long tool loop may not.
 - **Message DAG / branches / swipes** — a linear log is right for kitchen
   chat.
 - **History summarization** — `Responder::HISTORY_LIMIT` truncates instead.
-- **A key of mise's own for hob** — mise does not call hob yet; when the
-  companions' completions move to hob's gateway, `hob:provision` hands one
-  over.
+- **An API key of mise's own for hob** — mise does not call hob's API yet
+  (its plugin key only signs the manifest and announcements, and reaches
+  nothing else); when the companions' completions move to hob's gateway,
+  `hob:provision` hands one over.
 
 ## Open questions
 
