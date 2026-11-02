@@ -18,6 +18,7 @@ gem "stimulus-rails"
 gem "jbuilder"
 gem "haml-rails"
 gem "kaminari"
+gem "ruby-vips", "~> 2.3"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
