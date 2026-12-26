@@ -1,0 +1,22 @@
+- content_for(:title, "Sign in - Mise")
+
+%h1.page-title Sign in
+- case @provider
+- when "oidc"
+  %p.text-muted With your household passkey.
+  = button_to "Sign in", "/auth/oidc", class: "btn btn-primary", data: { turbo: false }
+- when "developer"
+  %p.text-muted
+    No OIDC provider configured (
+    %code> MISE_OIDC_ISSUER
+    ): development sign-in by name.
+  = button_to "Sign in as a developer", "/auth/developer", class: "btn btn-primary", data: { turbo: false }
+- else
+  %p.text-muted
+    Sign-in isn't set up yet. Set
+    %code MISE_OIDC_ISSUER
+    ,
+    %code MISE_OIDC_CLIENT_ID
+    and
+    %code MISE_OIDC_CLIENT_SECRET
+    on this app.

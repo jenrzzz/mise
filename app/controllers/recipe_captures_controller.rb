@@ -3,7 +3,7 @@
 # it resolves and this action routes to the right destination.
 class RecipeCapturesController < ApplicationController
   def show
-    @capture = RecipeCapture.find(params[:id])
+    @capture = current_household.recipe_captures.find(params[:id])
 
     if @capture.completed?
       redirect_to @capture.recipe, notice: "Recipe captured. Give it a once-over — you can refine anything below."

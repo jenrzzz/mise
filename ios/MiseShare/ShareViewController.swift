@@ -1,19 +1,15 @@
 import UIKit
 import UniformTypeIdentifiers
-import os
 
-/// The share sheet's Mise entry. Takes a shared link — or a recipe's text, from
-/// Notes or a message — and hands it to `POST /recipes/capture`, the same AI
-/// intake as the site's "Paste it, link it" box. Shows one line about how that
-/// went and gets out of the way; the chefs extract the recipe in the
-/// background, and the app opens its progress page next time it comes forward.
+/// The share sheet's Mise entry. Takes a shared link, or a recipe's text from
+/// Notes or a message, and hands it to `POST /api/v1/recipes/capture`: the
+/// same intake as the app's "Add a recipe". Shows one line about how that
+/// went and gets out of the way; the chefs write the recipe up in the
+/// background, and the app's recipe list shows how they are getting on.
 ///
-/// It speaks as the signed-in app, with the cookies the app mirrored into the
-/// App Group (`ShareSession`): one GET for a page's CSRF token (which also shows
-/// whether Authelia still lets us in), then the POST.
+/// It has no sign-in of its own: it uses the app's key, from the keychain
+/// group both targets belong to (Config.share).
 final class ShareViewController: UIViewController {
-    private let log = Logger(subsystem: "place.amber.mise", category: "share")
-
     private let card = UIView()
     private let titleLabel = UILabel()
     private let detailLabel = UILabel()
@@ -25,13 +21,6 @@ final class ShareViewController: UIViewController {
         let input: String
         /// "example.com" or "your notes", for the card.
         let label: String
-    }
-
-    private enum Outcome {
-        case captured(label: String)
-        case failed(String)
-
-        static let signedOut = Outcome.failed("Mise needs you signed in again. Open the app, sign in, then share.")
     }
 
     override func viewDidLoad() {
@@ -46,27 +35,31 @@ final class ShareViewController: UIViewController {
     // MARK: Flow
 
     private func run() async {
-        guard let session = ShareSession.current else {
-            show(.failed("Open Mise and sign in first, then share again."))
-            return
+        guard let client = Config.client() else {
+            return show(failure: "Open Mise and sign in first, then share again.")
         }
         guard let shared = await sharedInput() else {
-            show(.failed("Nothing to capture here — Mise wants a link or a recipe's text."))
-            return
+            return show(failure: "Nothing to capture here. Mise wants a link or a recipe's text.")
         }
 
-        show(working: shared.label)
+        spinner.startAnimating()
+        titleLabel.text = "Taking it to the kitchen…"
+        detailLabel.text = shared.label
         do {
-            show(try await capture(shared, with: session))
+            _ = try await client.capture(shared.input)
+            showCaptured(shared.label)
+        } catch let failure as MiseClient.Failure where failure.signedOut {
+            show(failure: "Mise needs you signed in again. Open the app, sign in, then share.")
+        } catch let failure as MiseClient.Failure {
+            show(failure: failure.message)
         } catch {
-            log.error("capture failed: \(error.localizedDescription, privacy: .public)")
-            show(.failed("Couldn't reach Mise: \(error.localizedDescription)"))
+            show(failure: "Couldn't reach Mise: \(error.localizedDescription)")
         }
     }
 
     /// The first web link attached, else shared text. Text that is mostly a
     /// link ("Look at this! https://…") is sent as the link; a recipe pasted
-    /// with its source URL somewhere inside goes whole — the capture reads both.
+    /// with its source URL somewhere inside goes whole: the capture reads both.
     private func sharedInput() async -> Shared? {
         let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
         let providers = items.flatMap { $0.attachments ?? [] }
@@ -84,8 +77,7 @@ final class ShareViewController: UIViewController {
             default: text = nil
             }
             guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { continue }
-            if let found = Self.firstLink(in: text) {
-                let (link, range) = found
+            if let (link, range) = Self.firstLink(in: text) {
                 var rest = text
                 rest.removeSubrange(range)
                 if rest.trimmingCharacters(in: .whitespacesAndNewlines).count < 200 {
@@ -112,109 +104,28 @@ final class ShareViewController: UIViewController {
         return (url, range)
     }
 
-    // MARK: Request
-
-    private func capture(_ shared: Shared, with session: ShareSession.Session) async throws -> Outcome {
-        // Its own jar, seeded with the app's cookies, so Rails' session cookie
-        // from the GET (if it rotates) rides on the POST.
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 15
-        config.httpCookieAcceptPolicy = .always
-        session.cookies.forEach { config.httpCookieStorage?.setCookie($0) }
-        let urlSession = URLSession(configuration: config)
-        defer { urlSession.finishTasksAndInvalidate() }
-
-        // 1. A page, for the CSRF token. Authelia answers a lapsed session with
-        //    its portal (a redirect off the host) or a 401.
-        let page = URL(string: "/recipes/new", relativeTo: session.server)!.absoluteURL
-        var get = URLRequest(url: page)
-        get.mainDocumentURL = page
-        get.setValue("text/html", forHTTPHeaderField: "Accept")
-        let (html, pageResponse) = try await urlSession.data(for: get)
-        let pageStatus = (pageResponse as? HTTPURLResponse)?.statusCode ?? 0
-        guard Self.sameHost(pageResponse.url, session.server), pageStatus != 401 else { return .signedOut }
-        guard pageStatus == 200 else { return .failed("Mise answered \(pageStatus).") }
-        guard let token = Self.csrfToken(in: String(decoding: html, as: UTF8.self)) else {
-            return .failed("Mise's page came back without a form token. Open the app and try again.")
-        }
-
-        // 2. The capture.
-        let endpoint = URL(string: "/recipes/capture", relativeTo: session.server)!.absoluteURL
-        var post = URLRequest(url: endpoint)
-        post.httpMethod = "POST"
-        post.mainDocumentURL = page
-        post.setValue("application/x-www-form-urlencoded; charset=utf-8", forHTTPHeaderField: "Content-Type")
-        post.setValue("application/json", forHTTPHeaderField: "Accept")
-        post.setValue(token, forHTTPHeaderField: "X-CSRF-Token")
-        post.httpBody = Data("input=\(Self.formEncode(shared.input))".utf8)
-
-        let (data, response) = try await urlSession.data(for: post)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        let error = json?["error"] as? String
-        guard Self.sameHost(response.url, session.server) else { return .signedOut }
-
-        switch status {
-        case 202:
-            if let raw = json?["url"] as? String, let url = URL(string: raw) {
-                ShareSession.notePendingCapture(url)
-            }
-            return .captured(label: shared.label)
-        case 401, 403:
-            return .signedOut
-        case 422 where error == nil:
-            // Rails' bad-token page, not the controller's answer.
-            return .failed("Mise turned the request away (a stale form token). Open the app once, then share again.")
-        case 422, 503:
-            return .failed(error ?? "Mise couldn't take that.")
-        default:
-            return .failed("Mise answered \(status).")
-        }
-    }
-
-    private static func sameHost(_ url: URL?, _ server: URL) -> Bool {
-        url?.host?.lowercased() == server.host?.lowercased()
-    }
-
-    /// `<meta name="csrf-token" content="…">` from `csrf_meta_tags`.
-    static func csrfToken(in html: String) -> String? {
-        let pattern = #"<meta name="csrf-token" content="([^"]+)""#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
-              let range = Range(match.range(at: 1), in: html)
-        else { return nil }
-        return String(html[range])
-    }
-
-    /// `application/x-www-form-urlencoded`: everything but the unreserved set
-    /// escaped, `+` and `&` included.
-    static func formEncode(_ value: String) -> String {
-        let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-        return value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
-    }
-
     // MARK: UI
 
     private func buildCard() {
         card.translatesAutoresizingMaskIntoConstraints = false
-        card.backgroundColor = ShellTheme.surface
+        card.backgroundColor = UIColor(Theme.surface)
         card.layer.cornerRadius = 16
         card.layer.cornerCurve = .continuous
         card.layer.borderWidth = 1
-        card.layer.borderColor = ShellTheme.border.resolvedColor(with: traitCollection).cgColor
+        card.layer.borderColor = UIColor(Theme.border).resolvedColor(with: traitCollection).cgColor
         view.addSubview(card)
 
         titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
-        titleLabel.textColor = ShellTheme.text
+        titleLabel.textColor = .label
         titleLabel.numberOfLines = 0
         titleLabel.textAlignment = .center
 
         detailLabel.font = .systemFont(ofSize: 13)
-        detailLabel.textColor = ShellTheme.muted
+        detailLabel.textColor = UIColor(Theme.muted)
         detailLabel.numberOfLines = 0
         detailLabel.textAlignment = .center
 
-        spinner.color = ShellTheme.accent
+        spinner.color = Theme.accentUI
         spinner.hidesWhenStopped = true
 
         let stack = UIStackView(arrangedSubviews: [spinner, titleLabel, detailLabel])
@@ -234,36 +145,22 @@ final class ShareViewController: UIViewController {
             stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 24),
             stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -24),
         ])
-
-        card.alpha = 0
-        card.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
-        UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut]) {
-            self.card.alpha = 1
-            self.card.transform = .identity
-        }
     }
 
-    private func show(working label: String) {
-        spinner.startAnimating()
-        titleLabel.text = "Taking it to the kitchen…"
-        detailLabel.text = label
-    }
-
-    private func show(_ outcome: Outcome) {
+    private func showCaptured(_ label: String) {
         spinner.stopAnimating()
-        switch outcome {
-        case .captured(let label):
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            titleLabel.text = "In the kitchen."
-            titleLabel.textColor = ShellTheme.herb
-            detailLabel.text = "Saffron's reading \(label). It'll be in your recipes in a minute."
-            scheduleFinish(after: 1.6)
-        case .failed(let message):
-            titleLabel.text = "Not this time."
-            titleLabel.textColor = ShellTheme.text
-            detailLabel.text = message
-            scheduleFinish(after: 3.2)
-        }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        titleLabel.text = "In the kitchen."
+        titleLabel.textColor = UIColor(Theme.herb)
+        detailLabel.text = "Saffron's reading \(label). It'll be in your recipes in a minute."
+        scheduleFinish(after: 1.6)
+    }
+
+    private func show(failure message: String) {
+        spinner.stopAnimating()
+        titleLabel.text = "Not this time."
+        detailLabel.text = message
+        scheduleFinish(after: 3.2)
     }
 
     private func scheduleFinish(after seconds: TimeInterval) {

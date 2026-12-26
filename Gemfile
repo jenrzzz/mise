@@ -74,3 +74,8 @@ group :development do
   gem "web-console"
   gem "pry-rails"
 end
+
+# Signing in through the household's OIDC provider (Pocket ID); see docs/AUTH.md.
+gem "omniauth", "~> 2.1"
+gem "omniauth_openid_connect", "~> 0.8.0"
+gem "omniauth-rails_csrf_protection", "~> 2.0"

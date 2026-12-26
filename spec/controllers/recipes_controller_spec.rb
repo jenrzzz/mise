@@ -62,27 +62,6 @@ RSpec.describe RecipesController, type: :controller do
         expect(response).to have_http_status(:unprocessable_entity)
         expect(flash[:alert]).to match(/something to work with/i)
       end
-
-      it "answers the share extension with the capture as JSON" do
-        expect {
-          post :capture, params: { input: "https://example.com/chili" }, format: :json
-        }.to have_enqueued_job(RecipeCaptureJob)
-
-        capture = RecipeCapture.last
-        expect(response).to have_http_status(:accepted)
-        expect(response.parsed_body).to include(
-          "id" => capture.id,
-          "status" => "pending",
-          "url" => recipe_capture_url(capture)
-        )
-      end
-
-      it "answers blank input with a JSON error" do
-        post :capture, params: { input: "" }, format: :json
-
-        expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.parsed_body["error"]).to match(/something to work with/i)
-      end
     end
 
     context "when the AI is not configured" do
@@ -93,15 +72,6 @@ RSpec.describe RecipesController, type: :controller do
 
         expect(response).to redirect_to(new_recipe_path(manual: 1))
         expect(flash[:alert]).to match(/API key/i)
-      end
-
-      it "answers JSON with 503" do
-        allow(RecipeAI).to receive(:configured?).and_return(false)
-
-        post :capture, params: { input: "some recipe" }, format: :json
-
-        expect(response).to have_http_status(:service_unavailable)
-        expect(response.parsed_body["error"]).to match(/API key/i)
       end
     end
   end

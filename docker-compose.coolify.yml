@@ -1,9 +1,12 @@
 # Coolify Docker Compose build pack (same pattern as kat)
-# Proxy routing is defined in the Traefik labels below (parboil pattern), NOT via
-# Coolify's docker_compose_domains: Coolify's generated labels can't attach
-# forward-auth, and a Coolify-managed domain would generate a second route for
-# the same host WITHOUT the gate — a bypass. Keep docker_compose_domains EMPTY
-# on this app's web service.
+# Proxy routing is defined in the Traefik labels below, NOT via Coolify's
+# docker_compose_domains: keep those EMPTY on this app's web service, so there
+# is one route per host and it is the one written here.
+#
+# There is no gate at the proxy. mise signs people in itself, through the
+# household's OIDC provider (Pocket ID; docs/AUTH.md), because the iOS app's
+# API calls carry a key, not a browser session a forward-auth could check.
+# Without MISE_OIDC_ISSUER set, nobody can sign in: it fails closed.
 #
 # web + worker build from the same Dockerfile. Coolify injects env vars
 # configured in its UI via ${VAR} substitution. Enable "Connect to Predefined
@@ -21,6 +24,9 @@ x-env: &env
   RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
   DATABASE_URL: ${DATABASE_URL}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  MISE_OIDC_ISSUER: ${MISE_OIDC_ISSUER:-}
+  MISE_OIDC_CLIENT_ID: ${MISE_OIDC_CLIENT_ID:-}
+  MISE_OIDC_CLIENT_SECRET: ${MISE_OIDC_CLIENT_SECRET:-}
   HOB_WEBHOOK_SECRET: ${HOB_WEBHOOK_SECRET:-}
   HOB_PLUGIN_KEY: ${HOB_PLUGIN_KEY:-}
   HOB_PLUGIN_ID: ${HOB_PLUGIN_ID:-}
@@ -52,15 +58,12 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=coolify
-      # https router — the only route to the app, always through forward-auth
-      # (parboil pattern). The Coolify docker_compose_domains for this app's
-      # web service must be EMPTY: a Coolify-managed domain would generate a
-      # second route for the same host WITHOUT the gate — a bypass.
+      # https router: the only route to the app
       - traefik.http.routers.mise.entrypoints=https
       - traefik.http.routers.mise.rule=Host(`mise.amber.place`) || Host(`mise.jfave.com`)
       - traefik.http.routers.mise.tls=true
       - traefik.http.routers.mise.tls.certresolver=letsencrypt
-      - traefik.http.routers.mise.middlewares=mise-authelia,gzip
+      - traefik.http.routers.mise.middlewares=gzip
       - traefik.http.routers.mise.service=mise
       - traefik.http.services.mise.loadbalancer.server.port=80
       # http router — redirect only (redirect-to-https is defined identically
@@ -70,18 +73,6 @@ services:
       - traefik.http.routers.mise-http.middlewares=redirect-to-https
       - traefik.http.routers.mise-http.service=mise
       - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
-      # Authelia forward-auth (4.38+ authz endpoint), direct to the Authelia
-      # container via its stable Coolify network alias — same-network hop, no
-      # proxy in between to rewrite the X-Forwarded-* headers Authelia reads
-      # (routing via the public portal URL gets a 400). Fails closed.
-      # NOTE: hob's webhook deliveries (POST /hob/capabilities/*) must keep
-      # working — cadance's Authelia needs an access_control bypass for
-      # ^/hob/.*$ on both hosts (see PR description), or the mise.*
-      # capability surface breaks. ${VAR} interpolation does NOT work in
-      # labels under Coolify (it escapes $), hence literal values.
-      - traefik.http.middlewares.mise-authelia.forwardauth.address=http://authelia:9091/api/authz/forward-auth
-      - traefik.http.middlewares.mise-authelia.forwardauth.trustForwardHeader=true
-      - traefik.http.middlewares.mise-authelia.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Email,Remote-Name
     networks:
       - coolify
 

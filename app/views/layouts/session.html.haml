@@ -1,0 +1,21 @@
+!!! 5
+%html
+  %head
+    %title= content_for(:title) || "Mise"
+    %meta{name: "viewport", content: "width=device-width,initial-scale=1"}
+    %meta{name: "theme-color", content: "#c75d3a"}
+    = csrf_meta_tags
+    = csp_meta_tag
+    %link{rel: "icon", href: "/icon.png", type: "image/png"}
+    %link{rel: "icon", href: "/icon.svg", type: "image/svg+xml"}
+    = stylesheet_link_tag :app, "data-turbo-track": "reload"
+
+  %body
+    %main.sign-in
+      .sign-in-logo Mise
+      - if flash[:notice]
+        .flash.flash-notice= flash[:notice]
+      - if flash[:alert]
+        .flash.flash-alert= flash[:alert]
+      .card.sign-in-card
+        = yield

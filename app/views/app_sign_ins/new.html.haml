@@ -1,0 +1,14 @@
+- content_for(:title, "Sign in the app - Mise")
+
+%h1.page-title Sign in the Mise app?
+%p.text-muted
+  %strong= @surface.delete_prefix("app:")
+  gets its own key to this kitchen, as
+  = succeed "." do
+    %strong= current_user.name
+  Signing in again from the same device replaces it.
+= form_with url: app_sign_in_path, class: "sign-in-actions", data: { turbo: false } do |f|
+  - AppSignInsController::PARAMS.each do |name|
+    = hidden_field_tag name, params[name] if params[name].present?
+  = f.button "Sign in", class: "btn btn-primary"
+  = f.button "Cancel", name: "cancel", value: "1", class: "btn btn-ghost"

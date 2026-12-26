@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_21_120002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "vector"
 
   create_table "ai_usage_events", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -26,6 +27,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_21_120002) do
     t.index ["created_at"], name: "index_ai_usage_events_on_created_at"
     t.index ["household_id"], name: "index_ai_usage_events_on_household_id"
     t.index ["role"], name: "index_ai_usage_events_on_role"
+  end
+
+  create_table "api_keys", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "surface", null: false
+    t.string "token_digest", null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_api_keys_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_api_keys_on_user_id"
   end
 
   create_table "chat_messages", force: :cascade do |t|
@@ -207,6 +219,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_21_120002) do
     t.index ["status"], name: "index_shopping_lists_on_status"
   end
 
+  create_table "sign_in_grants", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "code_digest", null: false
+    t.string "code_challenge", null: false
+    t.string "surface", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "redeemed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code_digest"], name: "index_sign_in_grants_on_code_digest", unique: true
+    t.index ["user_id"], name: "index_sign_in_grants_on_user_id"
+  end
+
   create_table "tags", force: :cascade do |t|
     t.string "category", null: false
     t.datetime "created_at", null: false
@@ -217,7 +242,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_21_120002) do
     t.index ["name"], name: "index_tags_on_name"
   end
 
+  create_table "users", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.string "oidc_subject", null: false
+    t.string "name", null: false
+    t.string "email"
+    t.datetime "last_signed_in_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_users_on_household_id"
+    t.index ["oidc_subject"], name: "index_users_on_oidc_subject", unique: true
+  end
+
   add_foreign_key "ai_usage_events", "households"
+  add_foreign_key "api_keys", "users"
   add_foreign_key "chat_messages", "chat_sessions"
   add_foreign_key "chat_sessions", "households"
   add_foreign_key "meal_plans", "households"
@@ -236,4 +274,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_21_120002) do
   add_foreign_key "shopping_items", "shopping_lists"
   add_foreign_key "shopping_lists", "households"
   add_foreign_key "shopping_lists", "meal_plans"
+  add_foreign_key "sign_in_grants", "users"
+  add_foreign_key "users", "households"
 end

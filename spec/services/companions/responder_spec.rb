@@ -102,7 +102,7 @@ RSpec.describe Companions::Responder do
 
   it "tells the companions what the household has said about food" do
     create(:preference, :allergy, household: household, member: "tessa")
-    create(:preference, :craving, household: household, member: "tessa", until_on: Date.new(2026, 12, 24))
+    create(:preference, :craving, household: household, member: "tessa", until_on: Date.current + 7)
     create(:preference, household: household, member: "jenner", kind: "dislike", subject: "raw tomato")
     create(:preference, :ended, household: household, member: "jenner", subject: "beets")
     fake = stub_ai_gateway!("[saffron]\nNoted.")
@@ -110,7 +110,7 @@ RSpec.describe Companions::Responder do
 
     responder.respond!
 
-    expect(fake.instructions).to include("- tessa: allergy: shellfish; craving: pickles (until Dec 24)")
+    expect(fake.instructions).to include("- tessa: allergy: shellfish; craving: pickles (until #{(Date.current + 7).strftime('%b %-d')})")
     expect(fake.instructions).to include("- jenner: dislike: raw tomato")
     expect(fake.instructions).not_to include("beets")
     expect(fake.instructions).not_to include("Who is asking")

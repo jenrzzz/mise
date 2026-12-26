@@ -252,15 +252,43 @@ body {
   padding: var(--space-3) var(--space-2);
 }
 
-/* Inside the iOS app: its native tab bar replaces both navs */
-.mise-shell .nav-bottom,
-.mise-shell .nav-sidebar {
-  display: none;
+.nav-sign-out-form {
+  width: 100%;
+  margin-top: auto;
 }
 
-.mise-shell .app-content {
-  padding-bottom: 0;
-  padding-left: 0;
+.nav-sign-out {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* Signing in (layouts/session): one card, no navigation */
+.sign-in {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+}
+
+.sign-in-logo {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: var(--space-4);
+}
+
+.sign-in-card .page-title {
+  margin-bottom: var(--space-2);
+}
+
+.sign-in-card p {
+  margin-bottom: var(--space-4);
+}
+
+.sign-in-actions {
+  display: flex;
+  gap: var(--space-2);
 }
 
 .nav-logo {

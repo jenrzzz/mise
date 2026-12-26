@@ -1,4 +1,45 @@
 Rails.application.routes.draw do
+  # Signing in (docs/AUTH.md): OmniAuth owns /auth/:provider, the household's
+  # OIDC provider sends people back to the callback.
+  get "login", to: "sessions#new"
+  match "auth/:provider/callback", to: "sessions#create", via: %i[get post]
+  get "auth/failure", to: "sessions#failure"
+  post "logout", to: "sessions#destroy"
+
+  # The iOS app's sign-in sheet, and the API it then speaks with its key.
+  get "app/sign_in", to: "app_sign_ins#new"
+  post "app/sign_in", to: "app_sign_ins#create"
+
+  namespace :api do
+    namespace :v1 do
+      resources :app_sessions, only: :create
+      resource :session, only: %i[show destroy]
+
+      resources :recipes, only: %i[index show destroy] do
+        post :capture, on: :collection
+        member do
+          post :refine
+          post :plan
+        end
+      end
+      resources :recipe_captures, only: %i[index show]
+
+      get "plan(/:week)", to: "plans#show"
+      resources :meal_plans, only: [] do
+        resources :planned_meals, only: %i[create destroy]
+        resource :shopping_list, only: :create, controller: "shopping_lists"
+      end
+
+      resources :shopping_lists, only: %i[index show update] do
+        resources :items, only: %i[create update destroy], controller: "shopping_items"
+      end
+
+      resource :chat, only: :show do
+        resources :messages, only: :create, controller: "chats"
+      end
+    end
+  end
+
   # Core resources
   resources :recipes do
     collection do

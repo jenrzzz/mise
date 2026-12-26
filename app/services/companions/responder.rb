@@ -34,6 +34,12 @@ module Companions
       messages
     end
 
+    # What they have said so far in the reply being written, for a client
+    # with no Turbo stream to watch (Api::V1::ChatsController).
+    def self.draft_key(session)
+      "chat_sessions/#{session.id}/draft"
+    end
+
     def self.broadcast_error(session, text)
       message = session.chat_messages.create!(role: "event", content: text)
       Turbo::StreamsChannel.broadcast_replace_to(
@@ -105,11 +111,13 @@ module Companions
     end
 
     def broadcast_streaming(buffer)
+      content = buffer.gsub(SEGMENT_RE, "").strip
+      Rails.cache.write(self.class.draft_key(@session), content, expires_in: 5.minutes)
       Turbo::StreamsChannel.broadcast_replace_to(
         @session,
         target: "chat-streaming",
         partial: "chat_messages/streaming",
-        locals: { content: buffer.gsub(SEGMENT_RE, "").strip }
+        locals: { content: content }
       )
     end
 

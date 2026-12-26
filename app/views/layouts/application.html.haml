@@ -1,5 +1,5 @@
 !!! 5
-%html{ class: ("mise-shell" if mise_shell?) }
+%html
   %head
     %title= content_for(:title) || "Mise"
     %meta{name: "viewport", content: "width=device-width,initial-scale=1"}
@@ -33,6 +33,9 @@
         = link_to chat_path, class: "nav-item #{controller_name == 'chat_sessions' ? 'active' : ''}" do
           %span.nav-item-icon 💬
           %span.nav-item-label Chat
+        = button_to logout_path, class: "nav-item nav-sign-out", form_class: "nav-sign-out-form", title: "Signed in as #{current_user.name}" do
+          %span.nav-item-icon 👋
+          %span.nav-item-label Sign out
 
       / Main content area
       %main.app-content

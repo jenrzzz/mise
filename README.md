@@ -178,9 +178,15 @@ is the contract.
 
 ## iOS
 
-[`ios/`](ios/README.md) is a native shell around the site: four web-view tabs
-under a native tab bar, and a share extension that sends links and recipe text
-to `/recipes/capture`. Sign-in is Authelia's portal, inside the app.
+[`ios/`](ios/README.md) is the native app: recipes, the plan, the shopping
+list and the chefs in SwiftUI, and a share extension that sends links and
+recipe text to the chefs. It speaks the JSON API under `/api/v1`
+([docs/API.md](docs/API.md)) with a key it gets by signing in.
+
+## Signing in
+
+Through the household's OIDC provider (Pocket ID), for the site and the app
+alike. [docs/AUTH.md](docs/AUTH.md) has the setup and how the app gets its key.
 
 ## Future Ideas
 

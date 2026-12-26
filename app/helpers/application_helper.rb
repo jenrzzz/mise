@@ -10,13 +10,6 @@ module ApplicationHelper
     nil
   end
 
-  # Inside the iOS app (ios/), whose web views append "MiseShell/<version>" to
-  # the user agent. The app draws its own tab bar, so the layout drops the web
-  # navigation (see html.mise-shell in application.css).
-  def mise_shell?
-    request.user_agent.to_s.include?("MiseShell/")
-  end
-
   # Context-appropriate conversation starters for the companion chat
   def quick_prompts_for(chat_session)
     case chat_session.context_type

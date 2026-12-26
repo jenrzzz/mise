@@ -40,41 +40,25 @@ class RecipesController < ApplicationController
   end
 
   # AI-first intake: freeform text, a URL, or rough notes -> saved recipe.
-  # JSON is the iOS share extension (ios/MiseShare), which shows one line and
-  # leaves the progress page for later.
+  # (The iOS app and its share extension come in at Api::V1::RecipesController.)
   def capture
     @input = params[:input].to_s.strip
 
     unless RecipeAI.configured?
-      message = "AI capture needs an Anthropic API key (set ANTHROPIC_API_KEY)."
-      return respond_to do |format|
-        format.html { redirect_to new_recipe_path(manual: 1), alert: "#{message} Here's the manual form instead." }
-        format.json { render json: { error: message }, status: :service_unavailable }
-      end
+      return redirect_to new_recipe_path(manual: 1),
+                         alert: "AI capture needs an Anthropic API key (set ANTHROPIC_API_KEY). Here's the manual form instead."
     end
 
     if @input.blank?
-      message = "Give me something to work with — paste a recipe, a link, or describe the dish"
-      return respond_to do |format|
-        format.html do
-          flash.now[:alert] = message
-          @recipe = @household.recipes.build(servings: 4)
-          @manual = false
-          render :new, status: :unprocessable_entity
-        end
-        format.json { render json: { error: message }, status: :unprocessable_entity }
-      end
+      flash.now[:alert] = "Give me something to work with — paste a recipe, a link, or describe the dish"
+      @recipe = @household.recipes.build(servings: 4)
+      @manual = false
+      return render :new, status: :unprocessable_entity
     end
 
     capture = @household.recipe_captures.create!(input: @input)
     RecipeCaptureJob.perform_later(capture.id)
-
-    respond_to do |format|
-      format.html { redirect_to recipe_capture_path(capture), status: :see_other }
-      format.json do
-        render json: { id: capture.id, status: capture.status, url: recipe_capture_url(capture) }, status: :accepted
-      end
-    end
+    redirect_to recipe_capture_path(capture), status: :see_other
   end
 
   # Natural-language edits: "make it dairy-free", "double it", "it was 2 tbsp"
@@ -127,9 +111,7 @@ class RecipesController < ApplicationController
   end
 
   def set_household
-    # For MVP, use the default household
-    # Later this will come from authentication
-    @household = Household.first_or_create!(name: "My Household")
+    @household = current_household
   end
 
   def recipe_params
