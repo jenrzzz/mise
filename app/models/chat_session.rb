@@ -65,6 +65,15 @@ class ChatSession < ApplicationRecord
     end
   end
 
+  # A reply that hasn't come in this long isn't coming.
+  PATIENCE = 5.minutes
+
+  # Someone has spoken and the companions haven't answered yet.
+  def replying?
+    last = ordered_messages.last
+    last&.role == "user" && last.created_at > PATIENCE.ago
+  end
+
   def ordered_messages
     chat_messages.order(:created_at, :id)
   end

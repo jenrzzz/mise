@@ -35,6 +35,7 @@ final class ShareViewController: UIViewController {
     // MARK: Flow
 
     private func run() async {
+        spinner.startAnimating()
         guard let client = Config.client() else {
             return show(failure: "Open Mise and sign in first, then share again.")
         }
@@ -42,8 +43,6 @@ final class ShareViewController: UIViewController {
             return show(failure: "Nothing to capture here. Mise wants a link or a recipe's text.")
         }
 
-        spinner.startAnimating()
-        titleLabel.text = "Taking it to the kitchen…"
         detailLabel.text = shared.label
         do {
             _ = try await client.capture(shared.input)
@@ -115,12 +114,15 @@ final class ShareViewController: UIViewController {
         card.layer.borderColor = UIColor(Theme.border).resolvedColor(with: traitCollection).cgColor
         view.addSubview(card)
 
-        titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
+        titleLabel.font = .preferredFont(forTextStyle: .headline)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.text = "Taking it to the kitchen…"
         titleLabel.textColor = .label
         titleLabel.numberOfLines = 0
         titleLabel.textAlignment = .center
 
-        detailLabel.font = .systemFont(ofSize: 13)
+        detailLabel.font = .preferredFont(forTextStyle: .footnote)
+        detailLabel.adjustsFontForContentSizeCategory = true
         detailLabel.textColor = UIColor(Theme.muted)
         detailLabel.numberOfLines = 0
         detailLabel.textAlignment = .center
@@ -153,14 +155,16 @@ final class ShareViewController: UIViewController {
         titleLabel.text = "In the kitchen."
         titleLabel.textColor = UIColor(Theme.herb)
         detailLabel.text = "Saffron's reading \(label). It'll be in your recipes in a minute."
+        UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
         scheduleFinish(after: 1.6)
     }
 
     private func show(failure message: String) {
         spinner.stopAnimating()
         titleLabel.text = "Not this time."
-        detailLabel.text = message
-        scheduleFinish(after: 3.2)
+        // Stays until it has been read: a tap anywhere closes it.
+        detailLabel.text = "\(message)\n\nTap to close."
+        UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
     }
 
     private func scheduleFinish(after seconds: TimeInterval) {

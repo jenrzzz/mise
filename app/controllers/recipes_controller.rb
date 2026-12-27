@@ -1,32 +1,21 @@
 class RecipesController < ApplicationController
+  PER_PAGE = 24
+
   before_action :set_recipe, only: %i[show edit update destroy refine]
   before_action :set_household
 
   def index
-    @recipes = @household.recipes
-                         .includes(:tags, recipe_ingredients: :ingredient)
-                         .search(params[:q])
-                         .recent
+    @filters = params.permit(:q, :tag, :category, :quick).to_h.compact_blank
 
-    # Filter by tag if specified
-    if params[:tag].present?
-      @recipes = @recipes.with_tag(params[:tag])
-    end
-
+    recipes = @household.recipes.search(@filters[:q]).recent
+    recipes = recipes.with_tag(@filters[:tag]) if @filters[:tag]
     # Filter by tag category (cuisine, dietary, effort, etc.)
-    if params[:category].present?
-      @recipes = @recipes.with_tag_category(params[:category])
-    end
+    recipes = recipes.with_tag_category(@filters[:category]) if @filters[:category]
+    recipes = recipes.quick if @filters[:quick]
 
-    # Quick filter for 30 minutes or less
-    if params[:quick].present?
-      @recipes = @recipes.quick
-    end
-
-    @recipes = @recipes.page(params[:page]).per(12) if @recipes.respond_to?(:page)
-
-    # Load available tags for filter UI
-    @filter_tags = Tag.where(category: %w[dietary effort cuisine]).order(:category, :name)
+    @recipes = recipes.includes(:tags, :recipe_ingredients).page(params[:page]).per(PER_PAGE)
+    @filter_tags = Tag.filters_for(@household)
+    @captures = @household.recipe_captures.current
   end
 
   def show

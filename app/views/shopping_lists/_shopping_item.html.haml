@@ -1,5 +1,5 @@
 %li.shopping-item{ id: dom_id(item), class: item.checked? ? "checked" : nil }
-  = button_to shopping_list_shopping_item_path(item.shopping_list, item), method: :patch, class: "shopping-item-toggle", "aria-pressed" => item.checked?.to_s do
+  = button_to shopping_list_shopping_item_path(item.shopping_list, item), method: :patch, id: dom_id(item, :toggle), class: "shopping-item-toggle", form_class: "shopping-item-form", "aria-pressed" => item.checked?.to_s do
     %span.shopping-item-box{ "aria-hidden" => "true" }
       - if item.checked?
         ✓
@@ -7,3 +7,4 @@
       %span.shopping-item-name= item.display_text
       - if item.notes.present?
         %span.shopping-item-notes= item.notes
+  = button_to "×", shopping_list_shopping_item_path(item.shopping_list, item), method: :delete, class: "remove-button", "aria-label" => "Delete #{item.display_name}"

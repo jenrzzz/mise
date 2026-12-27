@@ -1,0 +1,4 @@
+- nav_places.each do |key, label, path, here|
+  = link_to path, class: [ "nav-item", ("active" if here) ], "aria-current" => ("page" if here) do
+    = icon(key)
+    %span.nav-item-label= label

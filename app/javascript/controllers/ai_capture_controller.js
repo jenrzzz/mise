@@ -12,6 +12,9 @@ export default class extends Controller {
 
   connect() {
     if (this.autostartValue) this.start()
+    // Coming back with the back button finds the form ready, not mid-send.
+    this.reset = this.reset.bind(this)
+    document.addEventListener("turbo:before-cache", this.reset)
   }
 
   start() {
@@ -32,7 +35,17 @@ export default class extends Controller {
     this.index += 1
   }
 
+  reset() {
+    clearInterval(this.timer)
+    if (this.hasSubmitTarget) {
+      this.submitTarget.disabled = false
+      this.submitTarget.removeAttribute("aria-busy")
+      if (this.hasStatusTarget) this.statusTarget.hidden = true
+    }
+  }
+
   disconnect() {
-    if (this.timer) clearInterval(this.timer)
+    clearInterval(this.timer)
+    document.removeEventListener("turbo:before-cache", this.reset)
   }
 }

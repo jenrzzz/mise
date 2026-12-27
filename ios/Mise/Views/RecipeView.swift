@@ -6,6 +6,7 @@ import UIKit
 struct RecipeView: View {
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     let id: Int
 
     @State private var recipe: Recipe?
@@ -14,9 +15,13 @@ struct RecipeView: View {
     @State private var step: Int?
     @State private var instruction = ""
     @State private var refining = false
+    @FocusState private var refineFocused: Bool
     @State private var planning = false
     @State private var notice: String?
     @State private var problem: String?
+    /// What came of refining, said beside the box it was asked in.
+    @State private var refined: String?
+    @State private var refineProblem: String?
     @State private var confirmingDelete = false
 
     var body: some View {
@@ -84,6 +89,8 @@ struct RecipeView: View {
             }
         }
         .kitchen()
+        .scrollDismissesKeyboard(.interactively)
+        .contentMargins(.top, 0, for: .scrollContent)
         .refreshable { await load() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -112,16 +119,26 @@ struct RecipeView: View {
                     HStack(spacing: 6) { ForEach(recipe.tags, id: \.self) { Chip(text: $0, color: Theme.herb) } }
                 }
             }
-            HStack(spacing: 0) {
-                fact("Prep", Amount.minutes(recipe.prepMinutes))
-                fact("Cook", Amount.minutes(recipe.cookMinutes))
-                fact("Total", Amount.minutes(recipe.totalMinutes))
-                fact("Serves", String(recipe.servings))
+            // A row, or two columns when the type is too large for one.
+            Group {
+                if typeSize.isAccessibilitySize {
+                    LazyVGrid(columns: [GridItem(), GridItem()], spacing: 12) { facts(recipe) }
+                } else {
+                    HStack(spacing: 0) { facts(recipe) }
+                }
             }
             .padding(.vertical, 10)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border))
         }
+    }
+
+    @ViewBuilder
+    private func facts(_ recipe: Recipe) -> some View {
+        fact("Prep", Amount.minutes(recipe.prepMinutes))
+        fact("Cook", Amount.minutes(recipe.cookMinutes))
+        fact("Total", Amount.minutes(recipe.totalMinutes))
+        fact("Serves", String(recipe.servings))
     }
 
     @ViewBuilder
@@ -138,34 +155,37 @@ struct RecipeView: View {
 
     private func actions(_ recipe: Recipe) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Button {
-                    Task { await plan() }
-                } label: {
-                    BusyLabel(title: "Add to plan", systemImage: "calendar.badge.plus", busy: planning)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(planning)
-
-                if session.ai {
-                    Button {
-                        session.open(.chat(.recipe(recipe.id)))
-                    } label: {
-                        Label("Ask the chefs", systemImage: "bubble.left.and.bubble.right").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                }
+            // Side by side while they fit; one above the other in large type.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { actionButtons(recipe) }
+                VStack(spacing: 10) { actionButtons(recipe) }
             }
+            .labelStyle(ButtonLabelStyle())
             if let notice {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "checkmark.circle.fill")
-                    Text(notice)
-                }
-                .font(.footnote)
-                .foregroundStyle(Theme.herb)
+                DoneLine(text: notice)
             }
             ErrorLine(text: problem)
+        }
+    }
+
+    @ViewBuilder
+    private func actionButtons(_ recipe: Recipe) -> some View {
+        Button {
+            Task { await plan() }
+        } label: {
+            BusyLabel(title: "Add to plan", systemImage: "calendar.badge.plus", busy: planning)
+                .lineLimit(1).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(planning)
+
+        if session.ai {
+            Button {
+                session.open(.chat(.recipe(recipe.id)))
+            } label: {
+                Label("Ask the chefs", systemImage: "bubble.left.and.bubble.right").lineLimit(1).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
         }
     }
 
@@ -173,7 +193,7 @@ struct RecipeView: View {
         Button(action: toggle) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(done ? Theme.herb : Theme.border)
+                    .foregroundStyle(done ? Theme.herb : Theme.unchecked)
                 (Text(Amount.text(ingredient.quantity, ingredient.unit).map { "\($0) " } ?? "").fontWeight(.semibold)
                     + Text(ingredient.name)
                     + Text(ingredient.preparation.map { ", \($0)" } ?? "").foregroundStyle(Theme.muted)
@@ -182,6 +202,8 @@ struct RecipeView: View {
                     .opacity(done ? 0.5 : 1)
                     .multilineTextAlignment(.leading)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(done ? .isSelected : [])
@@ -200,13 +222,16 @@ struct RecipeView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.instruction).multilineTextAlignment(.leading)
                     if let time = Amount.minutes(item.durationMinutes) {
-                        Label(time, systemImage: "timer").font(.caption).foregroundStyle(Theme.muted)
+                        Label(time, systemImage: "timer").labelStyle(ButtonLabelStyle()).font(.caption).foregroundStyle(Theme.muted)
                     }
                 }
             }
             .padding(.vertical, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(current ? .isSelected : [])
         .listRowBackground(current ? Theme.accent.opacity(0.1) : Theme.surface)
     }
 
@@ -215,6 +240,7 @@ struct RecipeView: View {
             HStack {
                 TextField("What should be different?", text: $instruction, axis: .vertical)
                     .lineLimit(1...4)
+                    .focused($refineFocused)
                     .disabled(refining)
                     .onSubmit { Task { await refineIt() } }
                 if refining {
@@ -227,7 +253,11 @@ struct RecipeView: View {
         } header: {
             Text("Refine")
         } footer: {
-            Text(refining ? "Rewriting the recipe. This can take a minute." : "“Make it dairy-free”, “double it”, “actually it was 2 tbsp of butter”.")
+            VStack(alignment: .leading, spacing: 6) {
+                if let refined, !refining { DoneLine(text: refined) }
+                ErrorLine(text: refineProblem)
+                Text(refining ? "Rewriting the recipe. This can take a minute." : "“Make it dairy-free”, “double it”, “actually it was 2 tbsp of butter”.")
+            }
         }
         .listRowBackground(Theme.surface)
     }
@@ -239,7 +269,7 @@ struct RecipeView: View {
             recipe = try await session.call { try await $0.recipe(id) }
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            if !error.isCancellation { self.error = error.localizedDescription }
         }
     }
 
@@ -259,17 +289,19 @@ struct RecipeView: View {
         let asked = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !asked.isEmpty, !refining else { return }
         refining = true
+        // The answer comes in under the box, where the keyboard is.
+        refineFocused = false
+        refineProblem = nil
         defer { refining = false }
         do {
-            let refined = try await session.call { try await $0.refine(recipe: id, asked) }
-            recipe = refined.recipe
-            notice = refined.summary
-            problem = nil
+            let answer = try await session.call { try await $0.refine(recipe: id, asked) }
+            recipe = answer.recipe
+            refined = answer.summary
             instruction = ""
             prepped = []
             session.recipesDidChange()
         } catch {
-            problem = error.localizedDescription
+            refineProblem = error.localizedDescription
         }
     }
 

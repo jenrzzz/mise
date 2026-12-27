@@ -20,10 +20,9 @@
           - @in_progress.each do |list|
             = link_to shopping_list_path(list), class: "card shopping-list-card" do
               %h3.shopping-list-card-title= list.display_name
-              %p.text-muted
-                = pluralize(list.shopping_items.count, "item")
-                &middot;
-                #{list.progress_percentage}% done
+              - total = list.shopping_items.count
+              - left = list.unchecked_items.count
+              %p.text-muted= total.zero? ? "Nothing on it yet" : left.zero? ? "All #{total} in the cart" : "#{left} of #{total} left"
               .progress-track
                 .progress-fill{ style: "width: #{list.progress_percentage}%" }
 
@@ -33,4 +32,4 @@
           %h2.recipe-section-title Completed
         %ul.plain-list
           - @completed.each do |list|
-            %li= link_to list.display_name, shopping_list_path(list)
+            %li= link_to list.display_name, shopping_list_path(list), class: "row-link"

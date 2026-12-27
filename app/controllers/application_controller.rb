@@ -11,9 +11,17 @@ class ApplicationController < ActionController::Base
   # Every page is the household's own: signed in through the OIDC provider
   # (SessionsController, docs/AUTH.md) or sent to do so.
   before_action :require_user!
+  around_action :use_browser_time_zone
   helper_method :current_user
 
   private
+
+  # "Today" is the kitchen's, not the server's: the page's script leaves the
+  # browser's zone in a cookie (application.js).
+  def use_browser_time_zone(&)
+    zone = ActiveSupport::TimeZone[cookies[:time_zone].to_s] if cookies[:time_zone].present?
+    Time.use_zone(zone || Time.zone, &)
+  end
 
   def current_user
     return @current_user if defined?(@current_user)

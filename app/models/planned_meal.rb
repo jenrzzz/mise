@@ -13,7 +13,8 @@ class PlannedMeal < ApplicationRecord
   scope :by_meal_type, ->(type) { where(meal_type: type) }
   scope :with_recipe, -> { where.not(recipe_id: nil) }
   scope :without_recipe, -> { where(recipe_id: nil) }
-  scope :ordered, -> { order(date: :asc, meal_type: :asc) }
+  # By day, and through the day: breakfast before lunch before dinner.
+  scope :ordered, -> { order(date: :asc).in_order_of(:meal_type, MEAL_TYPES).order(:id) }
 
   def effective_servings
     servings || recipe&.servings

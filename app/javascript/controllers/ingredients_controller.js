@@ -1,31 +1,21 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Handles ingredient checking for mise en place
-// Toggle ingredients as you gather them before cooking
+// Ticking ingredients off as you gather them. The rows are labels, so the
+// checkboxes do their own toggling; CSS strikes out a checked one.
 export default class extends Controller {
-  static targets = ["item", "checkbox"]
+  static targets = ["checkbox", "clear"]
 
-  toggle(event) {
-    // Find the item that was clicked
-    const item = event.currentTarget
-    const checkbox = item.querySelector('[data-ingredients-target="checkbox"]')
+  connect() {
+    this.update()
+  }
 
-    if (checkbox) {
-      // Toggle the checkbox
-      checkbox.checked = !checkbox.checked
-
-      // Toggle the visual checked state
-      item.classList.toggle("checked", checkbox.checked)
-    }
+  update() {
+    if (this.hasClearTarget) this.clearTarget.hidden = !this.checkboxTargets.some(box => box.checked)
   }
 
   clearAll() {
-    this.itemTargets.forEach(item => {
-      item.classList.remove("checked")
-    })
-
-    this.checkboxTargets.forEach(checkbox => {
-      checkbox.checked = false
-    })
+    this.checkboxTargets.forEach(box => { box.checked = false })
+    this.checkboxTargets[0]?.focus()
+    this.update()
   }
 }

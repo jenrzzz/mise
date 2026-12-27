@@ -1,4 +1,5 @@
 - content_for(:title, "Recipes - Mise")
+- filtered = @filters.any?
 
 .page
   .page-header
@@ -6,49 +7,70 @@
       %div
         %h1.page-title Recipes
         %p.page-subtitle
-          = @recipes.respond_to?(:total_count) ? @recipes.total_count : @recipes.size
-          recipes in your collection
-      = link_to new_recipe_path, class: "btn btn-primary" do
-        + Add Recipe
+          - if filtered
+            = "#{pluralize(@recipes.total_count, "recipe")} found"
+          - else
+            = "#{pluralize(@recipes.total_count, "recipe")} in your collection"
+      = link_to "+ Add Recipe", new_recipe_path, class: "btn btn-primary desktop-only"
 
   / Search bar
-  = form_with url: recipes_path, method: :get, local: true, class: "search-bar", data: { turbo_frame: "recipes" } do |f|
-    = f.text_field :q, value: params[:q], placeholder: "Search recipes...", class: "form-input search-input"
-    = f.submit "Search", class: "btn btn-secondary"
+  = form_with url: recipes_path, method: :get, class: "search-bar", role: "search" do |f|
+    - @filters.except("q").each do |name, value|
+      = hidden_field_tag name, value, id: nil
+    = f.search_field :q, value: @filters["q"], placeholder: "Search recipes…", class: "form-input search-input", "aria-label": "Search recipes"
+    = f.submit "Search", name: nil, class: "btn btn-secondary"
 
-  / Filter chips
-  .filter-chips
-    = link_to recipes_path, class: "filter-chip #{params[:quick].blank? && params[:tag].blank? ? 'active' : ''}" do
-      All
-    = link_to recipes_path(quick: true), class: "filter-chip #{params[:quick].present? ? 'active' : ''}" do
-      30 min or less
-    - @filter_tags.group_by(&:category).each do |category, tags|
-      - tags.first(3).each do |tag|
-        = link_to recipes_path(tag: tag.id), class: "filter-chip #{params[:tag] == tag.id.to_s ? 'active' : ''}" do
-          = tag.name
+  / Filter chips: each turns on or off and keeps the search and the others
+  .filter-chips.filter-chips-row
+    = link_to "All", recipes_path(@filters.slice("q")), class: [ "filter-chip", ("active" if @filters.except("q").none?) ]
+    = link_to "30 min or less", recipes_path(@filters["quick"] ? @filters.except("quick") : @filters.merge("quick" => true)),
+      class: [ "filter-chip", ("active" if @filters["quick"]) ], "aria-current": ("true" if @filters["quick"])
+    - @filter_tags.each do |tag|
+      - on = @filters["tag"] == tag.id.to_s
+      = link_to tag.name, recipes_path(on ? @filters.except("tag") : @filters.merge("tag" => tag.id)),
+        class: [ "filter-chip", ("active" if on) ], "aria-current": ("true" if on)
 
-  = turbo_frame_tag "recipes", target: "_top" do
-    - if @recipes.any?
-      .grid.grid-cards
-        - @recipes.each do |recipe|
-          = render partial: "recipes/recipe_card", locals: { recipe: recipe }
-    - else
-      .empty-state
-        .empty-state-icon 📖
-        %h2.empty-state-title
-          - if params[:q].present?
-            No recipes found
+  - if @captures.any? && !filtered
+    %section.captures{"aria-label" => "In the kitchen"}
+      - @captures.each do |capture|
+        = link_to recipe_capture_path(capture), class: "card capture-row" do
+          - if capture.pending?
+            %span.capture-spinner{"aria-hidden" => "true"}
           - else
-            No recipes yet
-        %p.empty-state-text
-          - if params[:q].present?
-            Try a different search term or clear your filters.
-          - else
-            Add your first recipe to get started with meal planning.
-        - unless params[:q].present?
-          = link_to new_recipe_path, class: "btn btn-primary" do
-            + Add Your First Recipe
+            %span{"aria-hidden" => "true"} ⚠️
+          %span.capture-row-text
+            %strong= capture.pending? ? "Saffron's reading it…" : "That one didn't work. Try again?"
+            %span.text-muted= capture.input.truncate(80)
+
+  - if @recipes.any?
+    .grid.grid-cards
+      = render partial: "recipes/recipe_card", collection: @recipes, as: :recipe
+
+    - if @recipes.total_pages > 1
+      %nav.pager{"aria-label" => "Pages of recipes"}
+        - if @recipes.prev_page
+          = link_to "← Previous", recipes_path(@filters.merge("page" => @recipes.prev_page)), class: "btn btn-secondary", rel: "prev"
+        %span.text-muted Page #{@recipes.current_page} of #{@recipes.total_pages}
+        - if @recipes.next_page
+          = link_to "Next →", recipes_path(@filters.merge("page" => @recipes.next_page)), class: "btn btn-secondary", rel: "next"
+  - elsif filtered || @recipes.total_count.positive?
+    .empty-state
+      .empty-state-icon{"aria-hidden" => "true"} 🔍
+      %h2.empty-state-title No recipes found
+      %p.empty-state-text Nothing matches that. Try a different search, or see everything.
+      = link_to "Show all recipes", recipes_path, class: "btn btn-secondary"
+  - else
+    .empty-state
+      .empty-state-icon{"aria-hidden" => "true"} 📖
+      %h2.empty-state-title No recipes yet
+      %p.empty-state-text Add your first recipe to get started with meal planning.
+      = link_to "+ Add Your First Recipe", new_recipe_path, class: "btn btn-primary"
+
+  / The sidebar has this on wider screens
+  .account-foot.mobile-only
+    %span Signed in as #{current_user.name}
+    = button_to "Sign out", logout_path, class: "btn btn-ghost btn-sm"
 
 / Floating action button for mobile
-= link_to new_recipe_path, class: "btn btn-primary fab", "aria-label": "Add recipe" do
-  +
+= link_to new_recipe_path, class: "btn btn-primary fab mobile-only", "aria-label": "Add recipe" do
+  %span{"aria-hidden" => "true"} +

@@ -9,7 +9,7 @@
 .page
   .page-header
     %h1.page-title Capturing your recipe
-    %p.page-subtitle Long recipes can take a minute — this page will update on its own.
+    %p.page-subtitle It can take a minute. Wait here, or carry on: it'll turn up in your recipes.
 
   .capture-box{ data: { controller: "ai-capture",
                         ai_capture_autostart_value: true,
@@ -19,4 +19,4 @@
       %span.capture-status-text{ data: { ai_capture_target: "statusText" }, "aria-live" => "polite" } Reading your recipe…
 
     .capture-actions.mt-3
-      = link_to "Back to recipes", recipes_path, class: "btn btn-ghost"
+      = link_to "Keep browsing recipes", recipes_path, class: "btn btn-ghost"

@@ -1,0 +1,24 @@
+- content_for(:title, "Ingredients - Mise")
+
+.page
+  .page-header
+    .flex-between
+      %div
+        %h1.page-title Ingredients
+        %p.page-subtitle What recipes can be made of
+      = link_to "+ Add Ingredient", new_ingredient_path, class: "btn btn-primary"
+
+  - if @ingredients.none?
+    .empty-state
+      .empty-state-icon{"aria-hidden" => "true"} 🥕
+      %h2.empty-state-title No ingredients yet
+      %p.empty-state-text They turn up as you add recipes.
+  - @ingredients.group_by(&:category).each do |category, ingredients|
+    %section.shopping-section
+      %h2.shopping-section-title= category.humanize
+      %ul.plain-list
+        - ingredients.each do |ingredient|
+          %li
+            = ingredient.name
+            - if ingredient.pantry_staple?
+              %span.tag staple

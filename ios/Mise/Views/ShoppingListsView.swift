@@ -15,6 +15,7 @@ struct ShoppingListsView: View {
                 }
                 .kitchen()
                 .refreshable { await load() }
+                .problem(error)
                 .overlay {
                     if lists.inProgress.isEmpty && lists.completed.isEmpty {
                         ContentUnavailableView {
@@ -34,7 +35,6 @@ struct ShoppingListsView: View {
         .navigationTitle("Shop")
         // Again each time the tab comes back: a list may have been checked off inside.
         .task(id: session.listsChanged) { await load() }
-        .onAppear { Task { await load() } }
     }
 
     @ViewBuilder
@@ -47,7 +47,7 @@ struct ShoppingListsView: View {
                             Text(list.name).font(.headline)
                             ProgressView(value: Double(list.count - list.unchecked), total: Double(max(list.count, 1)))
                                 .tint(Theme.herb)
-                            Text(list.unchecked == 0 ? "All \(list.count) in the cart" : "\(list.unchecked) of \(list.count) left")
+                            Text(list.count == 0 ? "Nothing on it yet" : list.unchecked == 0 ? "All \(list.count) in the cart" : "\(list.unchecked) of \(list.count) left")
                                 .font(.caption)
                                 .foregroundStyle(Theme.muted)
                         }
@@ -64,7 +64,7 @@ struct ShoppingListsView: View {
             lists = try await session.call { try await $0.shoppingLists() }
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            if !error.isCancellation { self.error = error.localizedDescription }
         }
     }
 }

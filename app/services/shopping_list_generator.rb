@@ -1,6 +1,8 @@
 # Builds (or rebuilds) a consolidated shopping list from a meal plan:
 # one line per ingredient+unit across all planned recipes, quantities summed
-# and scaled to planned servings, grouped into store sections.
+# and scaled to planned servings, grouped into store sections. A rebuild keeps
+# what people did to the list: items they added stay, and what was checked off
+# stays checked unless the plan now needs more of it.
 class ShoppingListGenerator
   SECTION_FOR_CATEGORY = {
     "produce" => "produce",
@@ -28,9 +30,12 @@ class ShoppingListGenerator
     ShoppingList.transaction do
       list.status = "active"
       list.save!
-      list.shopping_items.destroy_all
+      # A line of the plan's names its recipes; one an agent added may not.
+      planned = list.shopping_items.where.not(ingredient_id: nil).where.not(notes: [ nil, "" ])
+      in_cart = planned.checked.to_h { |item| [ line_key(item), item.quantity ] }
+      planned.destroy_all
 
-      build_items(list)
+      build_items(list, in_cart)
     end
 
     list
@@ -46,14 +51,27 @@ class ShoppingListGenerator
     end
   end
 
-  def build_items(list)
-    consolidated_lines.each_with_index do |line, index|
+  def line_key(item) = [ item.ingredient_id, item.unit.to_s.downcase.presence ]
+
+  # The cart already has this line: checked off, and for at least this much.
+  def in_cart?(in_cart, line)
+    key = [ line.ingredient.id, line.unit.to_s.downcase.presence ]
+    in_cart.key?(key) && (line.quantity.nil? || (in_cart[key] && in_cart[key] >= line.quantity.round(3)))
+  end
+
+  def build_items(list, in_cart)
+    lines = consolidated_lines
+    # What people added goes after what the plan needs.
+    list.shopping_items.positioned.each.with_index(lines.size + 1) { |item, position| item.update!(position: position) }
+
+    lines.each_with_index do |line, index|
       list.shopping_items.create!(
         ingredient: line.ingredient,
         quantity: line.quantity&.round(3),
         unit: line.unit,
         store_section: SECTION_FOR_CATEGORY.fetch(line.ingredient.category, "other"),
         notes: line.note,
+        checked: in_cart?(in_cart, line),
         position: index + 1
       )
     end
@@ -66,7 +84,7 @@ class ShoppingListGenerator
       factor = scale_factor(meal)
 
       meal.recipe.recipe_ingredients.includes(:ingredient).each do |ri|
-        key = [ ri.ingredient_id, ri.unit.to_s.downcase.presence ]
+        key = line_key(ri)
         line = lines[key] ||= Line.new(ri.ingredient, ri.unit, nil, [], true)
 
         line.quantity = (line.quantity || 0) + ri.quantity * factor if ri.quantity

@@ -9,6 +9,8 @@ export default class extends Controller {
   }
 
   connect() {
+    const chooser = window.currentIngredientSelect
+
     // Dispatch a custom event that ingredient-select controllers can listen to
     const event = new CustomEvent("ingredient:created", {
       bubbles: true,
@@ -19,10 +21,17 @@ export default class extends Controller {
     })
     document.dispatchEvent(event)
 
+    // Rows added later come from the form's templates: offer it there too
+    document.querySelectorAll("template").forEach(template => {
+      template.content.querySelectorAll('option[value="new"]').forEach(option => {
+        option.before(new Option(this.nameValue, this.idValue))
+      })
+    })
+
     // Close the modal after showing success briefly
     setTimeout(() => {
-      const modal = document.getElementById("ingredient-modal")
-      if (modal) modal.remove()
+      document.getElementById("ingredient-modal")?.remove()
+      if (chooser?.isConnected) chooser.focus()
     }, 800)
   }
 }

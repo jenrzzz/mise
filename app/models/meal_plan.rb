@@ -22,7 +22,7 @@ class MealPlan < ApplicationRecord
   end
 
   def meals_for_date(date)
-    planned_meals.where(date: date).order(:meal_type)
+    planned_meals.for_date(date).ordered
   end
 
   # First day in the week (from `from` onward) without that meal planned;

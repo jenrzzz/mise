@@ -34,6 +34,7 @@ export default class extends Controller {
     const overlay = this.element.closest(".modal-overlay")
     if (overlay) {
       overlay.remove()
+      window.currentIngredientSelect?.focus()
     }
   }
 }

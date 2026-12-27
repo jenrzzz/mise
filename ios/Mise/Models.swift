@@ -210,7 +210,8 @@ struct Chat: Decodable {
 
 enum Amount {
     private static let fractions: [(Double, String)] = [
-        (0.125, "⅛"), (0.25, "¼"), (1.0 / 3, "⅓"), (0.5, "½"), (2.0 / 3, "⅔"), (0.75, "¾"),
+        (0.125, "⅛"), (0.25, "¼"), (1.0 / 3, "⅓"), (0.375, "⅜"), (0.5, "½"),
+        (0.625, "⅝"), (2.0 / 3, "⅔"), (0.75, "¾"), (0.875, "⅞"),
     ]
 
     /// 1.5 → "1½", 2 → "2", 0.4 → "0.4": the way a recipe card writes it.
@@ -218,8 +219,8 @@ enum Amount {
         guard let quantity else { return nil }
         let whole = quantity.rounded(.down)
         let part = quantity - whole
-        if part < 0.005 { return String(Int(whole)) }
-        if let fraction = fractions.first(where: { abs($0.0 - part) < 0.01 }) {
+        if part < 0.005, whole > 0 { return String(Int(whole)) }
+        if let fraction = fractions.first(where: { abs($0.0 - part) < 0.005 }) {
             return whole == 0 ? fraction.1 : "\(Int(whole))\(fraction.1)"
         }
         return String(format: "%g", (quantity * 100).rounded() / 100)
@@ -254,6 +255,12 @@ enum Day {
     /// "Dec 21"
     static func short(_ string: String) -> String {
         date(string)?.formatted(.dateTime.month(.abbreviated).day()) ?? string
+    }
+
+    /// "Dec 21 – 27", "Dec 28 – Jan 3": the week starting that day.
+    static func week(_ start: String) -> String {
+        guard let first = date(start), let last = date(shifted(start, by: 6)) else { return start }
+        return (first..<last).formatted(.interval.month(.abbreviated).day())
     }
 
     static func shifted(_ string: String, by days: Int) -> String {

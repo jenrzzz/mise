@@ -2,22 +2,24 @@
 
 .page
   .page-header
-    .flex-between
-      %div
-        %h1.page-title Meal Plan
-        %p.page-subtitle= @meal_plan.to_s
-      .week-nav
-        = link_to "← Prev", plan_path(week: @meal_plan.week_starting - 7), class: "btn btn-ghost"
-        = link_to "This week", plan_path, class: "btn btn-ghost"
-        = link_to "Next →", plan_path(week: @meal_plan.week_starting + 7), class: "btn btn-ghost"
-        - if AIGateway.configured?
-          = link_to "💬 Ask about this week", chat_path(context_type: "meal_plan", context_id: @meal_plan.id), class: "btn btn-ghost"
+    %h1.page-title Meal Plan
+    %p.page-subtitle= @meal_plan.to_s
+    .week-nav
+      = link_to "← Previous", plan_path(week: @meal_plan.week_starting - 7), class: "btn btn-secondary", "aria-label": "Previous week"
+      - unless @meal_plan.week_range.cover?(Date.current)
+        = link_to "This week", plan_path, class: "btn btn-secondary"
+      = link_to "Next →", plan_path(week: @meal_plan.week_starting + 7), class: "btn btn-secondary", "aria-label": "Next week"
+      - if AIGateway.configured?
+        = link_to "Ask the chefs", chat_path(context_type: "meal_plan", context_id: @meal_plan.id), class: "btn btn-ghost"
 
   .plan-week
     - @meal_plan.week_range.each do |date|
       .plan-day{ class: date == Date.current ? "today" : nil }
         .plan-day-header
-          %span.plan-day-name= date.strftime("%A")
+          %h2.plan-day-name
+            = date.strftime("%A")
+            - if date == Date.current
+              %span.tag.tag-effort Today
           %span.plan-day-date= date.strftime("%b %-d")
 
         %ul.plan-meals
@@ -32,16 +34,18 @@
                 class: "plan-meal-remove", "aria-label" => "Remove #{meal.display_name}"
 
         - if @recipes.any?
-          = form_with url: meal_plan_planned_meals_path(@meal_plan), method: :post, local: true, class: "plan-add-form" do |f|
-            = hidden_field_tag "planned_meal[date]", date
-            .plan-add-row
-              = select_tag "planned_meal[recipe_id]",
-                options_from_collection_for_select(@recipes, :id, :title),
-                include_blank: "Add a recipe…", class: "form-select plan-add-select"
-              = select_tag "planned_meal[meal_type]",
-                options_for_select(PlannedMeal::MEAL_TYPES.map { |t| [ t.capitalize, t ] }, "dinner"),
-                class: "form-select plan-add-meal-type"
-              = f.submit "Add", class: "btn btn-secondary btn-sm"
+          %details.plan-add
+            %summary{"aria-label" => "Add a meal on #{date.strftime("%A")}"} + Add a meal
+            = form_with url: meal_plan_planned_meals_path(@meal_plan), method: :post, local: true, class: "plan-add-form" do |f|
+              = hidden_field_tag "planned_meal[date]", date
+              .plan-add-row
+                = select_tag "planned_meal[recipe_id]",
+                  options_from_collection_for_select(@recipes, :id, :title),
+                  include_blank: "Add a recipe…", id: nil, required: true, "aria-label": "Recipe for #{date.strftime("%A")}", class: "form-select plan-add-select"
+                = select_tag "planned_meal[meal_type]",
+                  options_for_select(PlannedMeal::MEAL_TYPES.map { |t| [ t.capitalize, t ] }, "dinner"),
+                  id: nil, "aria-label": "Meal", class: "form-select plan-add-meal-type"
+                = f.submit "Add", class: "btn btn-secondary btn-sm"
 
   - if @recipes.none?
     .empty-state
@@ -53,7 +57,10 @@
   .plan-footer
     - planned_count = @meal_plan.planned_meals.with_recipe.count
     - if planned_count.positive?
-      = button_to "🛒 #{@shopping_list ? 'Regenerate' : 'Generate'} shopping list", meal_plan_shopping_list_path(@meal_plan), method: :post, class: "btn btn-primary"
       - if @shopping_list
-        = link_to "View shopping list", shopping_list_path(@shopping_list), class: "btn btn-secondary"
-      %p.form-hint One consolidated list from all #{pluralize(planned_count, "planned meal")} this week.
+        = link_to "View shopping list", shopping_list_path(@shopping_list), class: "btn btn-primary"
+        = button_to "Update it from the plan", meal_plan_shopping_list_path(@meal_plan), method: :post, class: "btn btn-secondary", data: { turbo_submits_with: "Updating…" }
+        %p.form-hint Updating keeps what you've checked off and anything you added yourself.
+      - else
+        = button_to "Make the shopping list", meal_plan_shopping_list_path(@meal_plan), method: :post, class: "btn btn-primary", data: { turbo_submits_with: "Writing it…" }
+        %p.form-hint One list for #{planned_count == 1 ? "the planned meal" : "all #{planned_count} planned meals"} this week.

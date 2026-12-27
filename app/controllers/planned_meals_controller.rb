@@ -4,6 +4,10 @@ class PlannedMealsController < ApplicationController
   def create
     meal = @meal_plan.planned_meals.build(planned_meal_params)
 
+    if meal.recipe.nil? && meal.notes.blank?
+      return redirect_to plan_path(week: @meal_plan.week_starting), alert: "Pick a recipe to put on #{meal.date&.strftime('%A') || 'that day'}."
+    end
+
     if meal.save
       redirect_to plan_path(week: @meal_plan.week_starting),
                   notice: "#{meal.display_name} planned for #{meal.date.strftime('%A')}."

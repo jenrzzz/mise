@@ -99,12 +99,25 @@ final class Session {
     func listsDidChange() { listsChanged += 1 }
 
     /// mise://recipe/<id>, mise://list/<id>
-    func open(link url: URL) {
+    func open(link url: URL) async {
         guard url.scheme == SignIn.callbackScheme, let id = url.pathComponents.dropFirst().first.flatMap({ Int($0) }) else { return }
+        // Sheets get out of the way first (closesForLinks). A push that lands
+        // while one is still closing comes up as a blank screen.
+        linksOpened += 1
+        try? await Task.sleep(for: .milliseconds(50))
+        for _ in 0..<30 where sheetShowing { try? await Task.sleep(for: .milliseconds(50)) }
         switch url.host {
         case "recipe": paths[.recipes] = [.recipe(id)]; tab = .recipes
         case "list": paths[.shop] = [.list(id)]; tab = .shop
         default: break
         }
+    }
+
+    /// Counts links opened, for sheets to close at.
+    private(set) var linksOpened = 0
+
+    private var sheetShowing: Bool {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
+            .contains { $0.presentedViewController != nil }
     }
 }

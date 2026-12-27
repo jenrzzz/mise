@@ -22,7 +22,7 @@
               action: "submit->ai-capture#start",
               ai_capture_messages_value: [ "Reading your recipe…", "Sorting the ingredients…", "Numbering the steps…", "Tasting for seasoning…", "Almost plated…" ].to_json } do |f|
       .capture-box
-        = f.text_area :input, rows: 12, value: @input, autofocus: true, class: "form-textarea capture-input",
+        = f.text_area :input, rows: 12, required: true, "aria-label": "Your recipe", value: @input, autofocus: true, class: "form-textarea capture-input",
           placeholder: "Paste a recipe from anywhere, drop in a link, or wing it from memory —\n\n“Mom's chili: brown a pound of ground beef with a diced onion, dump in two cans of crushed tomatoes and a can of kidney beans, chili powder and cumin to taste, simmer half an hour. Feeds four, more if there's cornbread.”"
 
         .capture-hints

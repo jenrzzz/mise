@@ -23,8 +23,13 @@ class ShoppingItemsController < ApplicationController
   end
 
   def destroy
-    @shopping_list.shopping_items.find(params[:id]).destroy
-    redirect_to @shopping_list
+    @item = @shopping_list.shopping_items.find(params[:id])
+    @item.destroy
+
+    respond_to do |format|
+      format.turbo_stream
+      format.html { redirect_to @shopping_list }
+    end
   end
 
   private

@@ -22,9 +22,7 @@ module Api
         render json: {
           recipes: page.map { |recipe| shapes.recipe_summary(recipe) },
           total: page.total_count, next_page: page.next_page,
-          # The filters worth offering: the ones some recipe here carries.
-          tags: Tag.where(category: %w[dietary effort cuisine]).where(id: RecipeTag.where(recipe: current_household.recipes).select(:tag_id))
-                   .order(:category, :name).map { |tag| { id: tag.id, name: tag.name, category: tag.category } }
+          tags: Tag.filters_for(current_household).map { |tag| { id: tag.id, name: tag.name, category: tag.category } }
         }
       end
 

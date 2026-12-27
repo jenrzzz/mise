@@ -8,6 +8,7 @@ class Tag < ApplicationRecord
     season
     occasion
   ].freeze
+  FILTER_CATEGORIES = %w[dietary effort cuisine].freeze
 
   has_many :recipe_tags, dependent: :destroy
   has_many :recipes, through: :recipe_tags
@@ -20,6 +21,10 @@ class Tag < ApplicationRecord
   scope :dietary, -> { by_category("dietary") }
   scope :effort_levels, -> { by_category("effort") }
   scope :meal_types, -> { by_category("meal_type") }
+  # The filters worth offering a household: the ones its recipes carry.
+  scope :filters_for, ->(household) {
+    where(category: FILTER_CATEGORIES, id: RecipeTag.where(recipe: household.recipes).select(:tag_id)).order(:category, :name)
+  }
 
   def to_s
     name

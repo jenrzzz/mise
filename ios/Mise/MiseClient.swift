@@ -1,5 +1,10 @@
 import Foundation
 
+extension Error {
+    /// The screen moved on before the answer came: nothing went wrong.
+    var isCancellation: Bool { self is CancellationError || (self as? URLError)?.code == .cancelled }
+}
+
 /// mise's JSON API with this phone's key (docs/API.md on the server). Errors
 /// carry mise's own `error` message.
 struct MiseClient: Sendable {

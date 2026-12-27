@@ -1,5 +1,5 @@
 #shopping-progress.shopping-progress
-  .progress-track
+  .progress-track{"aria-hidden" => "true"}
     .progress-fill{ style: "width: #{shopping_list.progress_percentage}%" }
-  %span.shopping-progress-label
+  %span.shopping-progress-label{role: "status"}
     #{shopping_list.checked_items.count} of #{shopping_list.shopping_items.count} checked

@@ -48,7 +48,18 @@ struct ChatView: View {
             .onChange(of: chat.draft) { proxy.scrollTo(Self.bottom) }
             .onChange(of: chat.replying) { withAnimation { proxy.scrollTo(Self.bottom) } }
         }
-        .safeAreaInset(edge: .bottom) { composer(chat) }
+        .safeAreaInset(edge: .bottom) {
+            if session.ai {
+                composer(chat)
+            } else {
+                Text("The chefs are out: the server has no AI key yet.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(.bar)
+            }
+        }
     }
 
     private var intro: some View {
@@ -62,10 +73,9 @@ struct ChatView: View {
                     }
                 }
             }
-            Text(session.ai ? "They can search your recipes, plan your week, and add to your shopping list. Just ask."
-                 : "The chefs are out: the server has no AI key yet.")
+            Text("They can search your recipes, plan your week, and add to your shopping list. Just ask.")
                 .font(.footnote)
-                .foregroundStyle(session.ai ? Theme.muted : .orange)
+                .foregroundStyle(Theme.muted)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,7 +109,7 @@ struct ChatView: View {
                     Image(systemName: "arrow.up.circle.fill").font(.system(size: 32))
                 }
                 .accessibilityLabel("Send")
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending || chat.replying || !session.ai)
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending || chat.replying)
             }
             .padding(.horizontal, 16)
         }
@@ -116,12 +126,13 @@ struct ChatView: View {
             chat = loaded
             error = nil
         } catch {
-            if !Task.isCancelled { self.error = error.localizedDescription }
+            if !Task.isCancelled, !error.isCancellation { self.error = error.localizedDescription }
         }
     }
 
     /// While they are writing, ask how far they have got.
     private func listen() async {
+        guard chat?.replying == true else { return }
         while chat?.replying == true, !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(1200))
             guard !Task.isCancelled else { return }

@@ -4,8 +4,8 @@
     %span.chat-speaker-name At the stove
   .chat-bubble
     - if content.present?
-      = simple_format(content)
-    %span.chat-typing
+      = companion_text(content)
+    %span.chat-typing{role: "status", "aria-label" => "The chefs are writing"}
       %span.chat-typing-dot
       %span.chat-typing-dot
       %span.chat-typing-dot

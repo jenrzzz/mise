@@ -1,4 +1,6 @@
 class ShoppingItem < ApplicationRecord
+  include KitchenQuantity
+
   STORE_SECTIONS = %w[
     produce
     meat
@@ -27,16 +29,6 @@ class ShoppingItem < ApplicationRecord
 
   def display_name
     ingredient&.name || name
-  end
-
-  def display_quantity
-    return nil unless quantity
-
-    if quantity == quantity.to_i
-      quantity.to_i.to_s
-    else
-      quantity.to_s
-    end
   end
 
   def display_text

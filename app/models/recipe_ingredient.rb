@@ -1,5 +1,6 @@
 class RecipeIngredient < ApplicationRecord
   include Positionable
+  include KitchenQuantity
 
   belongs_to :recipe
   belongs_to :ingredient
@@ -9,17 +10,6 @@ class RecipeIngredient < ApplicationRecord
 
   scope :required, -> { where(optional: false) }
   scope :optional, -> { where(optional: true) }
-
-  def display_quantity
-    return nil unless quantity
-
-    # Format nicely: 1.0 becomes "1", 0.5 becomes "1/2", etc.
-    if quantity == quantity.to_i
-      quantity.to_i.to_s
-    else
-      quantity.to_s
-    end
-  end
 
   def display_text
     parts = []

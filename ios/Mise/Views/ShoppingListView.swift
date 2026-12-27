@@ -4,6 +4,7 @@ import SwiftUI
 /// someone else checks off turns up on its own.
 struct ShoppingListView: View {
     @Environment(Session.self) private var session
+    @Environment(\.dismiss) private var dismiss
     let id: Int
 
     @State private var list: ShoppingList?
@@ -44,7 +45,6 @@ struct ShoppingListView: View {
                     Text(list.items.isEmpty ? "Nothing on the list yet" : left == 0 ? "Everything's in the cart" : "\(left) of \(list.items.count) left")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
-                    ErrorLine(text: error)
                 }
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -64,13 +64,15 @@ struct ShoppingListView: View {
         }
         .kitchen()
         .refreshable { await load() }
+        .contentMargins(.top, 0, for: .scrollContent)
         .safeAreaInset(edge: .bottom) { addBar }
+        .problem(error)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if list.completed {
                     Button("Reopen") { Task { await finish("active") } }
                 } else {
-                    Button("Done") { Task { await finish("completed") } }.bold()
+                    Button("Finish") { Task { await finish("completed") } }.bold()
                 }
             }
         }
@@ -84,7 +86,7 @@ struct ShoppingListView: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(done ? Theme.herb : Theme.border)
+                    .foregroundStyle(done ? Theme.herb : Theme.unchecked)
                 VStack(alignment: .leading, spacing: 2) {
                     (Text(Amount.text(item.quantity, item.unit).map { "\($0) " } ?? "").fontWeight(.semibold) + Text(item.name))
                         .strikethrough(done)
@@ -141,7 +143,7 @@ struct ShoppingListView: View {
             list = loaded
             error = nil
         } catch {
-            if !Task.isCancelled, list == nil { self.error = error.localizedDescription }
+            if !Task.isCancelled, !error.isCancellation, list == nil { self.error = error.localizedDescription }
         }
     }
 
@@ -173,7 +175,10 @@ struct ShoppingListView: View {
     }
 
     private func finish(_ status: String) async {
-        if await change({ try await $0.set(list: id, status: status) }) { session.listsDidChange() }
+        if await change({ try await $0.set(list: id, status: status) }) {
+            session.listsDidChange()
+            if status == "completed" { dismiss() }
+        }
     }
 
     /// Each change answers with the whole list as it now stands.

@@ -2,8 +2,8 @@
 
 .page
   .mb-4
-    = link_to ingredients_path, class: "btn btn-ghost" do
-      Back to ingredients
+    = link_to ingredients_path, class: "btn btn-ghost btn-back" do
+      ← Back to ingredients
 
   %h1.recipe-title Add New Ingredient
 
@@ -19,18 +19,18 @@
 
       .form-group
         = f.label :name, class: "form-label"
-        = f.text_field :name, class: "form-input", placeholder: "e.g., Chicken breast", autofocus: true
+        = f.text_field :name, class: "form-input", placeholder: "e.g., Chicken breast", required: true, autofocus: true
 
       .form-group
         = f.label :category, class: "form-label"
-        = f.select :category, Ingredient::CATEGORIES.map { |c| [c.titleize, c] }, { prompt: "Select category..." }, class: "form-select"
+        = f.select :category, Ingredient::CATEGORIES.map { |c| [c.titleize, c] }, { prompt: "Select category…" }, class: "form-select", required: true
 
       .form-group
         = f.label :default_unit, class: "form-label"
         = f.text_field :default_unit, class: "form-input", placeholder: "e.g., lb, oz, bunch"
 
       .form-group
-        = f.label :pantry_staple, class: "form-hint" do
+        = f.label :pantry_staple, class: "check-label" do
           = f.check_box :pantry_staple, class: "ingredient-checkbox"
           Pantry staple (usually on hand)
 

@@ -50,8 +50,7 @@ Rails.application.routes.draw do
     end
   end
   resources :recipe_captures, only: %i[show] # AI capture progress/result pages
-  resources :ingredients, only: %i[index show new create edit update]
-  resources :tags, only: %i[index]
+  resources :ingredients, only: %i[index new create]
 
   # Meal planning: /plan shows the current week, /plan/2026-07-13 a specific one
   get "plan(/:week)", to: "meal_plans#show", as: :plan, week: /\d{4}-\d{2}-\d{2}/
@@ -76,6 +75,9 @@ Rails.application.routes.draw do
   # the signed door each capability is delivered through. Names have dots.
   get "hob/capabilities", to: "sentinel#index", as: :hob_capabilities
   post "hob/capabilities/:name", to: "sentinel#call", as: :hob_capability, name: %r{[^/]+}
+
+  # Installed to a home screen
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
 
   # Health check for load balancers
   get "up" => "rails/health#show", as: :rails_health_check

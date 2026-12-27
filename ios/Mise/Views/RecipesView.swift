@@ -14,6 +14,9 @@ struct RecipesView: View {
     @State private var error: String?
     @State private var capturing: CaptureDraft?
     @State private var showingSettings = false
+    @State private var moreFailed = false
+    /// Failed captures waved away on this phone; mise forgets them in an hour.
+    @State private var dismissed = Set(UserDefaults.standard.array(forKey: "dismissedCaptures") as? [Int] ?? [])
 
     /// What the list is showing: a change in any of it starts a fresh load.
     private struct Query: Equatable {
@@ -22,6 +25,9 @@ struct RecipesView: View {
         var quick: Bool
         var changed: Int
     }
+
+    private var filtered: Bool { !search.isEmpty || tag != nil || quick }
+    private var showing: [Capture] { filtered ? [] : captures.filter { !dismissed.contains($0.id) } }
 
     private var query: Query {
         Query(search: search, tag: tag, quick: quick, changed: session.recipesChanged)
@@ -47,7 +53,10 @@ struct RecipesView: View {
             }
         }
         .sheet(item: $capturing) { draft in
-            CaptureView(draft: draft) { await loadCaptures() }
+            CaptureView(draft: draft) {
+                if let old = draft.replacing { dismiss(old) }
+                await loadCaptures()
+            }
         }
         .sheet(isPresented: $showingSettings) { SettingsView() }
         .task(id: query) {
@@ -68,10 +77,14 @@ struct RecipesView: View {
                     .listRowSeparator(.hidden)
             }
 
-            if !captures.isEmpty {
+            if !showing.isEmpty {
                 Section("In the kitchen") {
-                    ForEach(captures) { capture in
-                        CaptureRow(capture: capture) { capturing = CaptureDraft(input: capture.input) }
+                    ForEach(showing) { capture in
+                        CaptureRow(capture: capture) {
+                            capturing = CaptureDraft(input: capture.input, replacing: capture.id)
+                        } dismiss: {
+                            withAnimation { dismiss(capture.id) }
+                        }
                     }
                 }
             }
@@ -81,19 +94,24 @@ struct RecipesView: View {
                     NavigationLink(value: Route.recipe(recipe.id)) { RecipeRow(recipe: recipe) }
                 }
                 if nextPage != nil {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .task { await loadMore() }
+                    if moreFailed {
+                        Button("Load more") { Task { await loadMore() } }.frame(maxWidth: .infinity)
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .task { await loadMore() }
+                    }
                 }
-            } footer: {
-                ErrorLine(text: error)
             }
             .listRowBackground(Theme.surface)
         }
         .kitchen()
+        .listSectionSpacing(.compact)
+        .contentMargins(.top, 4, for: .scrollContent)
         .refreshable { await load() }
+        .problem(error)
         .overlay {
-            if recipes.isEmpty && captures.isEmpty { empty }
+            if recipes.isEmpty && showing.isEmpty { empty }
         }
     }
 
@@ -107,14 +125,15 @@ struct RecipesView: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
             .padding(.vertical, 4)
         }
+        // Lined up with the cards, scrolling out to the edge of the screen.
+        .scrollClipDisabled()
     }
 
     @ViewBuilder
     private var empty: some View {
-        if search.isEmpty && tag == nil && !quick {
+        if !filtered {
             ContentUnavailableView {
                 Label("No recipes yet", systemImage: "book")
             } description: {
@@ -123,7 +142,13 @@ struct RecipesView: View {
                 Button("Add a recipe") { capturing = CaptureDraft() }.buttonStyle(.borderedProminent)
             }
         } else {
-            ContentUnavailableView.search
+            ContentUnavailableView {
+                Label("No recipes found", systemImage: "magnifyingglass")
+            } description: {
+                Text("Nothing matches that. Try a different search, or see everything.")
+            } actions: {
+                Button("Show all recipes") { search = ""; tag = nil; quick = false }
+            }
         }
     }
 
@@ -138,19 +163,27 @@ struct RecipesView: View {
             tags = first.tags
             nextPage = first.nextPage
             self.captures = (try? await captures) ?? []
+            moreFailed = false
             error = nil
-        } catch is CancellationError {
-        } catch let failure as URLError where failure.code == .cancelled {
         } catch {
-            self.error = error.localizedDescription
+            if !error.isCancellation { self.error = error.localizedDescription }
         }
     }
 
     private func loadMore() async {
         guard let page = nextPage else { return }
-        guard let more = try? await session.call({ try await $0.recipes(search: search, tag: tag, quick: quick, page: page) }) else { return }
+        moreFailed = false
+        guard let more = try? await session.call({ try await $0.recipes(search: search, tag: tag, quick: quick, page: page) }) else {
+            moreFailed = !Task.isCancelled
+            return
+        }
         recipes = (recipes ?? []) + more.recipes
         nextPage = more.nextPage
+    }
+
+    private func dismiss(_ capture: Int) {
+        dismissed.insert(capture)
+        UserDefaults.standard.set(Array(dismissed.sorted().suffix(50)), forKey: "dismissedCaptures")
     }
 
     private func loadCaptures() async {
@@ -196,6 +229,7 @@ struct RecipeRow: View {
 private struct CaptureRow: View {
     let capture: Capture
     let retry: () -> Void
+    let dismiss: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -212,7 +246,14 @@ private struct CaptureRow: View {
                     .foregroundStyle(Theme.muted)
                     .lineLimit(capture.pending ? 2 : 4)
                 if !capture.pending {
-                    Button("Try again", action: retry).font(.footnote.weight(.semibold))
+                    // Borderless: in a list row, plain buttons all go off at once.
+                    HStack(spacing: 20) {
+                        Button("Try again", action: retry)
+                        Button("Dismiss", action: dismiss).tint(Theme.muted)
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .padding(.top, 4)
                 }
             }
         }

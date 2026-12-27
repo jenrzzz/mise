@@ -1,43 +1,26 @@
-.nested-field.ingredient-item{"data-nested-fields-target" => "field"}
+.nested-field.ingredient-fields{"data-nested-fields-target" => "field"}
   = f.hidden_field :position
   = f.hidden_field :_destroy, "data-nested-fields-target": "destroy"
 
-  .form-group{style: "flex: 0 0 5rem;"}
-    = f.number_field :quantity, class: "form-input", placeholder: "Qty", step: "any", min: 0
+  .form-group.ingredient-fields-short
+    = f.number_field :quantity, value: f.object.quantity && Sentinel::Serialize.number(f.object.quantity), class: "form-input", "aria-label": "Quantity", placeholder: "Qty", step: "any", min: 0
 
-  .form-group{style: "flex: 0 0 5rem;"}
-    = f.text_field :unit, class: "form-input", placeholder: "Unit", list: "unit-suggestions"
+  .form-group.ingredient-fields-short
+    = f.text_field :unit, class: "form-input", "aria-label": "Unit", placeholder: "Unit", list: "unit-suggestions"
 
-  .form-group{style: "flex: 1;", "data-controller" => "ingredient-select"}
+  .form-group.ingredient-fields-name{"data-controller" => "ingredient-select"}
     = f.select :ingredient_id,
       options_for_select([["Select ingredient...", ""]] + Ingredient.order(:name).map { |i| [i.name, i.id] } + [["+ Add new ingredient...", "new"]],
       f.object.ingredient_id),
       {},
-      { class: "form-select", "data-ingredient-select-target" => "select", "data-ingredient-select" => true }
+      { class: "form-select", required: true, "aria-label": "Ingredient", "data-ingredient-select-target" => "select", "data-ingredient-select" => true }
 
-  .form-group{style: "flex: 0 0 8rem;"}
-    = f.text_field :preparation, class: "form-input", placeholder: "diced, minced..."
+  .form-group.ingredient-fields-prep
+    = f.text_field :preparation, class: "form-input", "aria-label": "Preparation", placeholder: "diced, minced…"
 
-  .form-group{style: "flex: 0 0 auto; display: flex; align-items: center; gap: 0.5rem;"}
+  .form-group.ingredient-fields-optional
     = f.check_box :optional, class: "ingredient-checkbox"
-    = f.label :optional, "Optional", class: "form-hint", style: "margin: 0"
+    = f.label :optional, "Optional", class: "form-hint"
 
   %button.btn.btn-ghost.btn-icon{type: "button", "data-action" => "click->nested-fields#remove", "aria-label" => "Remove ingredient"}
     ×
-
-%datalist#unit-suggestions
-  %option{value: "cup"}
-  %option{value: "tbsp"}
-  %option{value: "tsp"}
-  %option{value: "oz"}
-  %option{value: "lb"}
-  %option{value: "g"}
-  %option{value: "kg"}
-  %option{value: "ml"}
-  %option{value: "L"}
-  %option{value: "piece"}
-  %option{value: "clove"}
-  %option{value: "slice"}
-  %option{value: "bunch"}
-  %option{value: "can"}
-  %option{value: "package"}

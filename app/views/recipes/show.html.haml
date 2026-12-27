@@ -3,7 +3,7 @@
 .page
   / Back navigation
   .mb-4
-    = link_to recipes_path, class: "btn btn-ghost" do
+    = link_to recipes_path, class: "btn btn-ghost btn-back" do
       ← Back to recipes
 
   / Recipe header
@@ -16,62 +16,59 @@
     - if @recipe.tags.any?
       .recipe-card-tags.mb-4
         - @recipe.tags.each do |tag|
-          - tag_class = tag.category == "dietary" ? "tag tag-dietary" : (tag.category == "effort" ? "tag tag-effort" : "tag")
-          %span{class: tag_class}= tag.name
+          %span{class: tag_class(tag)}= tag.name
 
   / Recipe metadata bar
   .recipe-meta
-    - if @recipe.prep_time_minutes.present?
+    - if @recipe.prep_time_minutes.to_i > 0
       .recipe-meta-item
         %span.recipe-meta-label Prep
-        %span.recipe-meta-value= "#{@recipe.prep_time_minutes} min"
+        %span.recipe-meta-value= minutes_text(@recipe.prep_time_minutes)
 
-    - if @recipe.cook_time_minutes.present?
+    - if @recipe.cook_time_minutes.to_i > 0
       .recipe-meta-item
         %span.recipe-meta-label Cook
-        %span.recipe-meta-value= "#{@recipe.cook_time_minutes} min"
+        %span.recipe-meta-value= minutes_text(@recipe.cook_time_minutes)
 
     - if @recipe.total_time > 0
       .recipe-meta-item
         %span.recipe-meta-label Total
-        %span.recipe-meta-value= "#{@recipe.total_time} min"
+        %span.recipe-meta-value= minutes_text(@recipe.total_time)
 
     .recipe-meta-item
       %span.recipe-meta-label Servings
       %span.recipe-meta-value= @recipe.servings
 
   / Action buttons
-  .flex.gap-2.mb-4
-    = button_to plan_recipe_path(@recipe), method: :post, class: "btn btn-secondary" do
-      + Add to Meal Plan
+  .action-row.mb-4
+    = button_to plan_recipe_path(@recipe), method: :post, class: "btn btn-primary" do
+      + Add to Plan
     - if AIGateway.configured?
       = link_to chat_path(context_type: "recipe", context_id: @recipe.id), class: "btn btn-ghost" do
-        💬 Ask about this recipe
+        Ask the chefs
     = link_to edit_recipe_path(@recipe), class: "btn btn-ghost" do
-      Edit Recipe
+      Edit
 
   / Ingredients section
   - if @recipe.ordered_ingredients.any?
     %section.recipe-section{"data-controller" => "ingredients"}
       .recipe-section-header
         %h2.recipe-section-title Ingredients
-        %button.btn.btn-ghost.btn-icon{"data-action" => "click->ingredients#clearAll", type: "button", "aria-label" => "Clear all checked"}
-          ↻
+        %button.btn.btn-ghost.btn-sm{"data-action" => "ingredients#clearAll", "data-ingredients-target" => "clear", type: "button", hidden: true} Clear
 
       %ul.ingredient-list
         - @recipe.ordered_ingredients.each do |ri|
-          %li.ingredient-item{"data-ingredients-target" => "item", "data-action" => "click->ingredients#toggle"}
-            %input.ingredient-checkbox{type: "checkbox", "data-ingredients-target" => "checkbox", "aria-label" => "Mark #{ri.ingredient.name} as prepared"}
-            .ingredient-quantity
-              - if ri.quantity.present?
-                = ri.display_quantity
-                = ri.unit
-            .ingredient-name
-              = ri.ingredient.name
-              - if ri.preparation.present?
-                %span.ingredient-prep= ", #{ri.preparation}"
-              - if ri.optional?
-                %span.text-muted (optional)
+          %li
+            %label.ingredient-item
+              %input.ingredient-checkbox{type: "checkbox", autocomplete: "off", "data-ingredients-target" => "checkbox", "data-action" => "ingredients#update"}
+              %span.ingredient-quantity= [ ri.display_quantity, ri.unit ].compact_blank.join(" ")
+              %span.ingredient-name
+                = succeed (ri.preparation.present? ? "," : "") do
+                  = ri.ingredient.name
+                - if ri.preparation.present?
+                  %span.ingredient-prep= ri.preparation
+                - if ri.optional?
+                  %span.text-muted (optional)
 
   / Steps section
   - if @recipe.ordered_steps.any?
@@ -84,12 +81,12 @@
       %ol.step-list
         - @recipe.ordered_steps.each_with_index do |step, index|
           %li.step-item{"data-steps-target" => "step", "data-action" => "click->steps#setActive", class: index == 0 ? "active" : nil}
-            %span.step-number= step.position
+            %button.step-number{type: "button", "aria-label" => "Step #{index + 1}", "aria-current" => ("step" if index == 0)}= index + 1
             .step-content
               %p.step-instruction= step.instruction
               - if step.duration_minutes.present?
                 %span.step-timer
-                  ⏱ #{step.duration_minutes} min
+                  ⏱ #{minutes_text(step.duration_minutes)}
 
   / AI refinement
   - if RecipeAI.configured?
@@ -104,7 +101,7 @@
                 action: "submit->ai-capture#start",
                 ai_capture_messages_value: [ "Rewriting the recipe…", "Adjusting quantities…", "Double-checking the steps…" ].to_json } do |f|
         .refine-row
-          = f.text_field :instruction, class: "form-input refine-input", placeholder: "What should be different?", autocomplete: "off"
+          = f.text_field :instruction, class: "form-input refine-input", required: true, "aria-label": "What should be different?", placeholder: "What should be different?", autocomplete: "off"
           = f.submit "Refine", class: "btn btn-secondary", data: { ai_capture_target: "submit" }
 
         .capture-status{ data: { ai_capture_target: "status" }, hidden: true }
@@ -120,7 +117,7 @@
       - if @recipe.source_url.present?
         %p
           - if (safe_url = safe_http_url(@recipe.source_url))
-            = link_to safe_url, safe_url, target: "_blank", rel: "noopener"
+            = link_to URI(safe_url).host, safe_url, target: "_blank", rel: "noopener"
           - else
             = @recipe.source_url
       - if @recipe.source_notes.present?
@@ -128,5 +125,5 @@
 
   / Danger zone
   .mt-4
-    = button_to recipe_path(@recipe), method: :delete, class: "btn btn-ghost text-muted", data: { turbo_confirm: "Are you sure you want to delete this recipe?" } do
+    = button_to recipe_path(@recipe), method: :delete, class: "btn btn-ghost btn-danger", data: { turbo_confirm: "Delete #{@recipe.title}? It comes off any week it was planned for." } do
       Delete Recipe

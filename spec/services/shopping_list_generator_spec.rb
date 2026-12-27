@@ -87,6 +87,20 @@ RSpec.describe ShoppingListGenerator do
     expect(second.shopping_items.count).to eq(1)
   end
 
+  it "keeps check-offs and people's own additions when rebuilding" do
+    plan_recipe(recipe_with(household, [ beef, 1, "lb" ], [ onion, 1, "piece" ]))
+    list = described_class.new(meal_plan).generate!
+    list.shopping_items.each(&:check!)
+    list.shopping_items.create!(name: "paper towels", checked: true, position: 99)
+
+    # Another recipe wants more onion than is in the cart.
+    plan_recipe(recipe_with(household, [ onion, 2, "piece" ]), date: meal_plan.week_starting + 1)
+    described_class.new(meal_plan).generate!
+
+    checked = list.shopping_items.reload.positioned.map { |item| [ item.display_name, item.checked ] }
+    expect(checked).to eq([ [ "yellow onion", false ], [ "ground beef", true ], [ "paper towels", true ] ])
+  end
+
   it "creates the list as active and tied to the household" do
     plan_recipe(recipe_with(household, [ beef, 1, "lb" ]))
 

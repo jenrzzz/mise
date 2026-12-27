@@ -65,9 +65,9 @@ export default class extends Controller {
     modal.id = "ingredient-modal"
     modal.className = "modal-overlay"
     modal.innerHTML = `
-      <div class="modal" data-controller="modal">
+      <div class="modal" data-controller="modal" role="dialog" aria-modal="true" aria-labelledby="ingredient-modal-title">
         <div class="modal-header">
-          <h2 class="modal-title">Add New Ingredient</h2>
+          <h2 class="modal-title" id="ingredient-modal-title">Add New Ingredient</h2>
           <button type="button" class="btn btn-ghost btn-icon" data-action="click->modal#close" aria-label="Close">
             &times;
           </button>

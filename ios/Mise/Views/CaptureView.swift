@@ -4,6 +4,8 @@ import SwiftUI
 struct CaptureDraft: Identifiable {
     let id = UUID()
     var input = ""
+    /// The failed capture this one is another go at.
+    var replacing: Int?
 }
 
 /// Hand the chefs a recipe in whatever form it is in: a link, a pasted
@@ -28,37 +30,43 @@ struct CaptureView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextEditor(text: $input)
-                        .focused($focused)
-                        .frame(minHeight: 180)
-                        .overlay(alignment: .topLeading) {
-                            if input.isEmpty {
-                                Text("Paste a recipe, a link, or describe the dish…")
-                                    .foregroundStyle(.tertiary)
-                                    .padding(.top, 8)
-                                    .padding(.leading, 5)
-                                    .allowsHitTesting(false)
+                Group {
+                    Section {
+                        TextEditor(text: $input)
+                            .scrollContentBackground(.hidden)
+                            .focused($focused)
+                            .frame(minHeight: 180)
+                            .overlay(alignment: .topLeading) {
+                                if input.isEmpty {
+                                    Text("Paste a recipe, a link, or describe the dish…")
+                                        .foregroundStyle(.tertiary)
+                                        .padding(.top, 8)
+                                        .padding(.leading, 5)
+                                        .allowsHitTesting(false)
+                                }
                             }
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if session.ai {
+                                Text("Saffron reads it and writes up the ingredients and steps. It takes about a minute, and you don't have to wait here.")
+                            } else {
+                                Text("The chefs are out: the server has no AI key, so there is nobody to read this.").foregroundStyle(.orange)
+                            }
+                            ErrorLine(text: error)
                         }
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        if session.ai {
-                            Text("Saffron reads it and writes up the ingredients and steps. It takes about a minute, and you don't have to wait here.")
-                        } else {
-                            Text("The chefs are out: the server has no AI key, so there is nobody to read this.").foregroundStyle(.orange)
-                        }
-                        ErrorLine(text: error)
                     }
-                }
 
-                Section {
-                    PasteButton(payloadType: String.self) { strings in
-                        if let pasted = strings.first { input = pasted }
+                    Section {
+                        PasteButton(payloadType: String.self) { strings in
+                            if let pasted = strings.first { input = pasted }
+                        }
+                        .labelStyle(.titleAndIcon)
                     }
-                    .labelStyle(.titleAndIcon)
                 }
+                .listRowBackground(Theme.surface)
             }
+            .kitchen()
+            .closesForLinks(unless: !trimmed.isEmpty)
             .navigationTitle("Add a recipe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

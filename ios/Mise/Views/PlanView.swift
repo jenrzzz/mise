@@ -9,6 +9,10 @@ struct PlanView: View {
     @State private var error: String?
     @State private var adding: Plan.Day?
     @State private var building = false
+    /// The week already opened at today, so coming back to it stays put.
+    @State private var opened: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .caption2) private var mealTypeWidth = 74.0
 
     var body: some View {
         Group {
@@ -19,14 +23,14 @@ struct PlanView: View {
             }
         }
         .background(Theme.background)
-        .navigationTitle("Plan")
+        .navigationTitle(plan.map { holdsToday($0) ? "This week" : Day.week($0.weekStarting) } ?? "Plan")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { week = Day.shifted(week, by: -7) } label: { Label("Previous week", systemImage: "chevron.left") }
                 Button { week = Day.shifted(week, by: 7) } label: { Label("Next week", systemImage: "chevron.right") }
             }
             ToolbarItem(placement: .topBarLeading) {
-                if let plan, !plan.days.contains(where: { $0.date == Day.today }) {
+                if let plan, !holdsToday(plan) {
                     Button("This week") { week = Day.today }
                 }
             }
@@ -39,7 +43,21 @@ struct PlanView: View {
         }
     }
 
+    private func holdsToday(_ plan: Plan) -> Bool { plan.days.contains { $0.date == Day.today } }
+
     private func list(_ plan: Plan) -> some View {
+        ScrollViewReader { proxy in
+            days(plan)
+                .onChange(of: plan.weekStarting, initial: true) {
+                    guard opened != plan.weekStarting else { return }
+                    opened = plan.weekStarting
+                    // By Thursday the days that matter are off the bottom.
+                    if holdsToday(plan) { proxy.scrollTo(Day.today, anchor: .top) }
+                }
+        }
+    }
+
+    private func days(_ plan: Plan) -> some View {
         List {
             ForEach(plan.days) { day in
                 Section {
@@ -54,10 +72,11 @@ struct PlanView: View {
                     }
                 } header: {
                     HStack {
-                        Text(day.day).fontWeight(day.date == Day.today ? .bold : .regular)
-                        Text(Day.short(day.date))
+                        Text(day.day).fontWeight(.semibold)
+                        Text(Day.short(day.date)).fontWeight(.regular)
                         if day.date == Day.today { Chip(text: "Today", color: Theme.accent) }
                     }
+                    .id(day.date)
                 }
                 .listRowBackground(Theme.surface)
             }
@@ -72,21 +91,26 @@ struct PlanView: View {
                     }
                 }
             } footer: {
-                ErrorLine(text: error)
+                if plan.shoppingList != nil {
+                    Text("Updating keeps what's checked off and anything you added yourselves.")
+                }
             }
             .listRowBackground(Theme.surface)
         }
         .kitchen()
         .refreshable { await load() }
+        .problem(error)
     }
 
     @ViewBuilder
     private func mealRow(_ meal: Plan.Meal) -> some View {
-        let label = HStack(spacing: 10) {
+        // Side by side, until the type is too large for two columns.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 10))
+        let label = layout {
             Text(meal.mealType.uppercased())
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Theme.muted)
-                .frame(width: 74, alignment: .leading)
+                .frame(width: mealTypeWidth, alignment: .leading)
             Text(meal.title).foregroundStyle(meal.recipe == nil ? Theme.muted : Color.primary)
         }
         if let recipe = meal.recipe {
@@ -100,14 +124,14 @@ struct PlanView: View {
     private func shopping(_ plan: Plan) -> some View {
         if let list = plan.shoppingList {
             NavigationLink(value: Route.list(list.id)) {
-                Label("Shopping list: \(list.unchecked) of \(list.items) left", systemImage: "cart")
+                Label(list.unchecked == 0 ? "Shopping list: all in the cart" : "Shopping list: \(list.unchecked) of \(list.items) left", systemImage: "cart")
             }
         }
         if plan.hasRecipes {
             Button {
                 Task { await build(plan) }
             } label: {
-                BusyLabel(title: plan.shoppingList == nil ? "Make the shopping list" : "Rebuild the shopping list",
+                BusyLabel(title: plan.shoppingList == nil ? "Make the shopping list" : "Update it from the plan",
                           systemImage: "wand.and.stars", busy: building)
             }
             .disabled(building)
@@ -127,7 +151,7 @@ struct PlanView: View {
             plan = loaded
             error = nil
         } catch {
-            if !Task.isCancelled { self.error = error.localizedDescription }
+            if !Task.isCancelled, !error.isCancellation { self.error = error.localizedDescription }
         }
     }
 
@@ -169,6 +193,8 @@ private struct AddMealView: View {
     @State private var recipes: [RecipeSummary]?
     @State private var error: String?
     @State private var saving = false
+    @State private var searchError: String?
+    @State private var attempt = 0
 
     private static let mealTypes = ["breakfast", "lunch", "dinner", "snack"]
 
@@ -195,9 +221,13 @@ private struct AddMealView: View {
                 } footer: {
                     ErrorLine(text: error)
                 }
+                .listRowBackground(Theme.surface)
 
                 Section("A recipe") {
-                    if let recipes {
+                    if let searchError {
+                        ErrorLine(text: searchError)
+                        Button("Try again") { attempt += 1 }
+                    } else if let recipes {
                         ForEach(recipes) { recipe in
                             Button { Task { await add(recipe: recipe.id) } } label: {
                                 RecipeRow(recipe: recipe).foregroundStyle(Color.primary)
@@ -212,17 +242,25 @@ private struct AddMealView: View {
                         ProgressView().frame(maxWidth: .infinity)
                     }
                 }
+                .listRowBackground(Theme.surface)
             }
+            .kitchen()
+            .closesForLinks()
             .navigationTitle("\(day.day), \(Day.short(day.date))")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search recipes")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
-            .task(id: search) {
+            .task(id: "\(attempt) \(search)") {
                 if !search.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
                 guard !Task.isCancelled else { return }
-                if let page = try? await session.call({ try await $0.recipes(search: search) }) { recipes = page.recipes }
+                do {
+                    recipes = try await session.call { try await $0.recipes(search: search) }.recipes
+                    searchError = nil
+                } catch {
+                    if !error.isCancellation { searchError = error.localizedDescription }
+                }
             }
         }
     }

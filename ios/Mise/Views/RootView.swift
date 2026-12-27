@@ -17,7 +17,7 @@ struct RootView: View {
                     .tabItem { Label("Chat", systemImage: "bubble.left.and.bubble.right") }
             }
             .task { await session.loadMe() }
-            .onOpenURL { session.open(link: $0) }
+            .onOpenURL { url in Task { await session.open(link: url) } }
         } else {
             WelcomeView()
         }

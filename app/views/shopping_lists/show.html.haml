@@ -2,7 +2,7 @@
 
 .page
   .mb-4
-    = link_to shopping_lists_path, class: "btn btn-ghost" do
+    = link_to shopping_lists_path, class: "btn btn-ghost btn-back" do
       ← All lists
 
   .page-header
@@ -25,7 +25,7 @@
     .empty-state
       .empty-state-icon 🛒
       %h2.empty-state-title Nothing here yet
-      %p.empty-state-text Add items below, or regenerate from your meal plan.
+      %p.empty-state-text Add items below, or make a list from your meal plan.
   - else
     - @items_by_section.each do |section, items|
       %section.shopping-section
@@ -36,6 +36,6 @@
 
   %section.shopping-add
     = form_with url: shopping_list_shopping_items_path(@shopping_list), method: :post, local: true do |f|
-      .refine-row
-        = text_field_tag "shopping_item[name]", nil, class: "form-input refine-input", placeholder: "Add something else… (e.g. paper towels)", autocomplete: "off"
+      .add-row
+        = text_field_tag "shopping_item[name]", nil, class: "form-input refine-input", required: true, "aria-label": "Add an item", placeholder: "Add an item, like paper towels", autocomplete: "off"
         = f.submit "Add", class: "btn btn-secondary"

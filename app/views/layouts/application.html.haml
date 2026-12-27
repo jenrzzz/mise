@@ -1,8 +1,8 @@
 !!! 5
-%html
+%html{lang: "en"}
   %head
     %title= content_for(:title) || "Mise"
-    %meta{name: "viewport", content: "width=device-width,initial-scale=1"}
+    %meta{name: "viewport", content: "width=device-width,initial-scale=1,viewport-fit=cover"}
     %meta{name: "apple-mobile-web-app-capable", content: "yes"}
     %meta{name: "application-name", content: "Mise"}
     %meta{name: "mobile-web-app-capable", content: "yes"}
@@ -12,52 +12,32 @@
     = yield :head
     %link{rel: "icon", href: "/icon.png", type: "image/png"}
     %link{rel: "icon", href: "/icon.svg", type: "image/svg+xml"}
+    %link{rel: "manifest", href: pwa_manifest_path(format: :json)}
     %link{rel: "apple-touch-icon", href: "/icon.png"}
     = stylesheet_link_tag :app, "data-turbo-track": "reload"
     = javascript_importmap_tags
 
   %body
+    %a.skip-link{href: "#main"} Skip to content
     .app-shell
       / Desktop sidebar navigation
       %nav.nav-sidebar{"aria-label" => "Main navigation"}
-        = link_to "M", root_path, class: "nav-logo"
-        = link_to recipes_path, class: "nav-item #{controller_name == 'recipes' ? 'active' : ''}" do
-          %span.nav-item-icon 📖
-          %span.nav-item-label Recipes
-        = link_to plan_path, class: "nav-item #{controller_name == 'meal_plans' ? 'active' : ''}" do
-          %span.nav-item-icon 📅
-          %span.nav-item-label Plan
-        = link_to shopping_lists_path, class: "nav-item #{controller_name.start_with?('shopping') ? 'active' : ''}" do
-          %span.nav-item-icon 🛒
-          %span.nav-item-label Shop
-        = link_to chat_path, class: "nav-item #{controller_name == 'chat_sessions' ? 'active' : ''}" do
-          %span.nav-item-icon 💬
-          %span.nav-item-label Chat
+        = link_to "M", root_path, class: "nav-logo", "aria-label" => "Mise home"
+        = render "layouts/nav_items"
         = button_to logout_path, class: "nav-item nav-sign-out", form_class: "nav-sign-out-form", title: "Signed in as #{current_user.name}" do
-          %span.nav-item-icon 👋
+          = icon(:sign_out)
           %span.nav-item-label Sign out
 
       / Main content area
-      %main.app-content
-        - if flash[:notice]
-          .page
-            .flash.flash-notice= flash[:notice]
-        - if flash[:alert]
-          .page
-            .flash.flash-alert= flash[:alert]
+      %main#main.app-content
+        - if flash.any?
+          .page.flash-stack
+            - if flash[:notice]
+              .flash.flash-notice{role: "status"}= flash[:notice]
+            - if flash[:alert]
+              .flash.flash-alert{role: "alert"}= flash[:alert]
         = yield
 
       / Mobile bottom navigation
       %nav.nav-bottom{"aria-label" => "Main navigation"}
-        = link_to recipes_path, class: "nav-item #{controller_name == 'recipes' ? 'active' : ''}" do
-          %span.nav-item-icon 📖
-          %span.nav-item-label Recipes
-        = link_to plan_path, class: "nav-item #{controller_name == 'meal_plans' ? 'active' : ''}" do
-          %span.nav-item-icon 📅
-          %span.nav-item-label Plan
-        = link_to shopping_lists_path, class: "nav-item #{controller_name.start_with?('shopping') ? 'active' : ''}" do
-          %span.nav-item-icon 🛒
-          %span.nav-item-label Shop
-        = link_to chat_path, class: "nav-item #{controller_name == 'chat_sessions' ? 'active' : ''}" do
-          %span.nav-item-icon 💬
-          %span.nav-item-label Chat
+        = render "layouts/nav_items"

@@ -8,9 +8,6 @@ module Api
     #   GET  /api/v1/chat?context_type=recipe&context_id=42   → the conversation (freeform without a context)
     #   POST /api/v1/chat/messages { content, context_type, context_id }
     class ChatsController < BaseController
-      # A reply that hasn't come in this long isn't coming.
-      PATIENCE = 5.minutes
-
       before_action :require_ai!, only: :create
 
       def show
@@ -41,14 +38,12 @@ module Api
       end
 
       def shape(session)
-        messages = session.ordered_messages.to_a
-        last = messages.last
-        replying = last&.role == "user" && last.created_at > PATIENCE.ago
+        replying = session.replying?
         {
           id: session.id, title: session.display_title, context_type: session.context_type, context_id: session.context_id,
           replying: replying, draft: (Rails.cache.read(Companions::Responder.draft_key(session)) if replying),
           prompts: helpers.quick_prompts_for(session),
-          messages: messages.map do |message|
+          messages: session.ordered_messages.map do |message|
             { id: message.id, role: message.role, speaker: message.persona&.short_name, emoji: message.persona&.emoji,
               content: message.content, created_at: message.created_at.utc.iso8601 }
           end

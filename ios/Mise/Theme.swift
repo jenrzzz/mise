@@ -18,7 +18,9 @@ enum Theme {
     /// `--color-border`.
     static let border = dynamic(light: 0xe0dbd3, dark: 0x3a3632)
 
-    static let accentUI = rgb(0xc75d3a)
+    static let accentUI = UIColor { $0.userInterfaceStyle == .dark ? rgb(0xd4714f) : rgb(0xbf5433) }
+    /// An empty checkbox: `--color-border` is too faint to find one by.
+    static let unchecked = muted.opacity(0.7)
 
     static func ui(_ color: Color) -> UIColor { UIColor(color) }
 
