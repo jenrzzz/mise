@@ -2,6 +2,8 @@ class PlannedMealsController < ApplicationController
   before_action :set_meal_plan
 
   def create
+    # Someone else's recipe is not there.
+    current_household.recipes.find(planned_meal_params[:recipe_id]) if planned_meal_params[:recipe_id].present?
     meal = @meal_plan.planned_meals.build(planned_meal_params)
 
     if meal.recipe.nil? && meal.notes.blank?

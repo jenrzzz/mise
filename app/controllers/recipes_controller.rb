@@ -95,8 +95,9 @@ class RecipesController < ApplicationController
   end
 
   def set_recipe
-    @recipe = Recipe.includes(:tags, recipe_ingredients: :ingredient, recipe_steps: [])
-                    .find(params[:id])
+    @recipe = current_household.recipes
+                               .includes(:tags, recipe_ingredients: :ingredient, recipe_steps: [])
+                               .find(params[:id])
   end
 
   def set_household
