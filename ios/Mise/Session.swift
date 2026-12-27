@@ -10,6 +10,15 @@ enum Route: Hashable {
     case recipe(Int)
     case list(Int)
     case chat(ChatContext)
+    case chatArchives
+    case chatArchive(Int)
+
+    var isArchive: Bool {
+        switch self {
+        case .chatArchives, .chatArchive: true
+        default: false
+        }
+    }
 }
 
 /// The app's state: the connection to mise, who is signed in, and where each
@@ -93,6 +102,21 @@ final class Session {
         let tab = tab ?? self.tab
         self.tab = tab
         paths[tab, default: []].append(route)
+    }
+
+    /// The conversation, wherever it lives: the Chat tab for the kitchen's,
+    /// or in place of the screens it was picked from.
+    func resume(_ context: ChatContext) {
+        var path = paths[tab] ?? []
+        while let last = path.last, last.isArchive { path.removeLast() }
+        if context == .freeform {
+            paths[tab] = path
+            paths[.chat] = []
+            tab = .chat
+        } else {
+            if path.last != .chat(context) { path.append(.chat(context)) }
+            paths[tab] = path
+        }
     }
 
     func recipesDidChange() { recipesChanged += 1 }

@@ -1,0 +1,15 @@
+- content_for(:title, "#{@chat_session.display_title} - Mise")
+
+.page.chat-page
+  = link_to "← Archived chats", chat_archives_path, class: "btn btn-ghost btn-back"
+  .page-header
+    %h1.page-title= @chat_session.display_title
+    %p.page-subtitle Archived #{@chat_session.archived_at.to_date.to_fs(:long)}
+    .chat-actions
+      - if @chat_session.restorable?
+        = button_to "Pick it back up", restore_chat_session_path(@chat_session), class: "btn btn-ghost btn-sm", title: "Make this the current conversation again"
+      = button_to "Delete", chat_session_path(@chat_session), method: :delete, class: "btn btn-ghost btn-sm btn-danger", data: { turbo_confirm: "Delete this conversation? It's gone for everyone in the house and can't be brought back." }
+
+  .chat-messages
+    - @chat_session.ordered_messages.each do |message|
+      = render "chat_messages/chat_message", message: message

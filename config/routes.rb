@@ -37,6 +37,13 @@ Rails.application.routes.draw do
       resource :chat, only: :show do
         resources :messages, only: :create, controller: "chats"
       end
+      resources :chats, only: :destroy do
+        member do
+          post :archive
+          post :restore
+        end
+      end
+      resources :chat_archives, only: %i[index show]
     end
   end
 
@@ -67,7 +74,12 @@ Rails.application.routes.draw do
 
   # Companion chat: /chat is freeform, ?context_type=recipe&context_id=42 is contextual
   get "chat", to: "chat_sessions#show", as: :chat
-  resources :chat_sessions, only: [] do
+  resources :chat_archives, path: "chat/archive", only: %i[index show]
+  resources :chat_sessions, only: :destroy do
+    member do
+      post :archive
+      post :restore
+    end
     resources :chat_messages, only: %i[create]
   end
 

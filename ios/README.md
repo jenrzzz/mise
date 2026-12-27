@@ -14,7 +14,8 @@ shopping list, and Saffron and Maggie. SwiftUI over the site's JSON API
 - **Shop.** A list by store section. Tap to check off; what someone else
   checks off turns up within a few seconds.
 - **Chat.** Saffron and Maggie, in the kitchen's conversation or one about a
-  recipe or a week.
+  recipe or a week. The menu archives a conversation or clears it, and has the
+  archived ones to read, pick back up or delete.
 - **Share → Mise.** From Safari, Notes, a message: a link or a recipe's text
   goes to the chefs (`MiseShare`).
 
@@ -111,7 +112,7 @@ Mise/SignIn              the PKCE sign-in request and its callback
 Mise/MiseClient          the API, one method a call; Models are what it answers with
 Mise/Session             who is signed in, where each tab is; every call goes through it
 Mise/Views/              RootView (tabs), Welcome, Recipes, Recipe, Capture, Plan,
-                         ShoppingLists, ShoppingList, Chat, Settings, Bits
+                         ShoppingLists, ShoppingList, Chat, ChatArchives, Settings, Bits
 MiseShare/               the share extension: Share → Mise → /api/v1/recipes/capture
 ExportOptions.plist, bin/fetch-profiles, ../.github/workflows/ios.yml   TestFlight
 ```

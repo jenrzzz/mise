@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -59,6 +59,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.string "source", default: "app", null: false
     t.string "title"
     t.datetime "updated_at", null: false
+    t.datetime "archived_at"
     t.index ["household_id", "context_type", "context_id"], name: "idx_on_household_id_context_type_context_id_d0fb2941a9"
     t.index ["household_id", "source"], name: "index_chat_sessions_on_household_id_and_source"
     t.index ["household_id"], name: "index_chat_sessions_on_household_id"

@@ -72,6 +72,8 @@ Conversations tied to context:
 
 Chat history persists. You can pick up where you left off: "Remember that carbonara variation we talked about?"
 
+**Archive** puts a conversation away and starts a fresh one; archived chats can be read, picked back up, or deleted. **Clear** deletes the current one for good. Either way the companions start over: they only remember the conversation they are in.
+
 ---
 
 ## New Parent Mode

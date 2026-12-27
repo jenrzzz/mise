@@ -2,7 +2,8 @@ class CompanionReplyJob < ApplicationJob
   queue_as :default
 
   def perform(chat_session_id)
-    session = ChatSession.find(chat_session_id)
+    session = ChatSession.find_by(id: chat_session_id)
+    return if session.nil?
 
     begin
       Companions::Responder.new(session).respond!
@@ -12,6 +13,9 @@ class CompanionReplyJob < ApplicationJob
         "The companions need an Anthropic API key before they can talk (set ANTHROPIC_API_KEY)."
       )
     rescue StandardError => e
+      # Cleared while they were talking: nobody to tell.
+      return unless ChatSession.exists?(session.id)
+
       Rails.logger.error("CompanionReplyJob failed: #{e.class} #{e.message}")
       Companions::Responder.broadcast_error(
         session,

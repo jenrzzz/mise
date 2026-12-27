@@ -98,6 +98,11 @@ chat.chat_messages.create!(role: "user", content: "What should I do with the lef
 chat.chat_messages.create!(role: "assistant", speaker: "saffron", content: "Pull the meat while it is still a little warm. **Save the carcass** for stock: that is where the flavor lives.")
 chat.chat_messages.create!(role: "assistant", speaker: "maggie", content: "Or: chicken salad sandwiches tomorrow and nobody has to simmer anything. Mayo, celery, a squeeze of that lemon.")
 
+old = household.chat_sessions.create!(context_type: "recipe", context_id: chili.id)
+old.chat_messages.create!(role: "user", content: "Can I make this in the slow cooker?")
+old.chat_messages.create!(role: "assistant", speaker: "maggie", content: "Yes! Brown the beef first, then **low for 6 hours**.")
+old.archive!
+
 household.recipe_captures.create!(input: "https://example.com/a-page-that-is-not-a-recipe", status: :failed,
                                   error_message: "I couldn't find a recipe on that page. Try pasting the text instead.")
 

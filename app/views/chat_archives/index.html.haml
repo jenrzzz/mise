@@ -1,0 +1,19 @@
+- content_for(:title, "Archived chats - Mise")
+
+.page
+  = link_to "← Chat", chat_path, class: "btn btn-ghost btn-back"
+  .page-header
+    %h1.page-title Archived chats
+
+  - if @chat_sessions.empty?
+    .empty-state
+      %h2.empty-state-title Nothing archived
+      %p.empty-state-text Archive a conversation to start a fresh one and keep the old one here.
+  - else
+    %ul.plain-list
+      - @chat_sessions.each do |chat_session|
+        %li
+          = link_to chat_archive_path(chat_session), class: "card chat-archive-row" do
+            %p.chat-archive-opening= chat_session.opening&.truncate(200) || chat_session.display_title
+            %p.text-muted
+              = [ chat_session.display_title, pluralize(chat_session.message_count, "message"), "archived #{chat_session.archived_at.to_date.to_fs(:long)}" ].join(" · ")

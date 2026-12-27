@@ -38,6 +38,11 @@ dates as `YYYY-MM-DD`, quantities as numbers.
 | `DELETE /shopping_lists/:id/items/:id` | the list as it now stands |
 | `GET /chat?context_type=&context_id=` | the conversation: the kitchen's, or the one about a `recipe` or `meal_plan` |
 | `POST /chat/messages { content, context_type, context_id }` | 201 the conversation, now `replying` |
+| `POST /chats/:id/archive` | 204; put away, and `GET /chat` starts a new one |
+| `POST /chats/:id/restore` | the conversation, current again; the one it replaces is archived. 422 if its recipe or week is gone |
+| `DELETE /chats/:id` | 204; the conversation and its messages are gone for good, archived or not |
+| `GET /chat_archives` | `{ archives: [{ id, title, opening, message_count, archived_at }] }`, newest first |
+| `GET /chat_archives/:id` | an archived conversation, to read; `restorable` says whether it can be picked up again |
 
 The chefs answer in the background. While a conversation is `replying`, ask
 for it again every second or so; `draft` is what they have said so far.

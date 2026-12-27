@@ -149,6 +149,30 @@ struct MiseClient: Sendable {
         return try await send(request)
     }
 
+    /// Put away; asking for its context's chat again starts a new one.
+    func archive(chat id: Int) async throws {
+        _ = try await data(for: build("/api/v1/chats/\(id)/archive", method: "POST"))
+    }
+
+    /// An archived conversation, current again.
+    func restore(chat id: Int) async throws -> Chat {
+        try await send(build("/api/v1/chats/\(id)/restore", method: "POST"))
+    }
+
+    /// Gone for good, archived or not.
+    func delete(chat id: Int) async throws {
+        _ = try await data(for: build("/api/v1/chats/\(id)", method: "DELETE"))
+    }
+
+    func chatArchives() async throws -> [ChatArchives.Summary] {
+        let answer: ChatArchives = try await get("/api/v1/chat_archives")
+        return answer.archives
+    }
+
+    func chatArchive(_ id: Int) async throws -> Chat {
+        try await get("/api/v1/chat_archives/\(id)")
+    }
+
     // MARK: HTTP
 
     private func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {

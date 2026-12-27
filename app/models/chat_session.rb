@@ -14,17 +14,26 @@ class ChatSession < ApplicationRecord
   scope :recent, -> { order(updated_at: :desc) }
   scope :app, -> { where(source: APP) }
   scope :consultations, -> { where("source LIKE 'hob:%'") }
+  scope :current, -> { where(archived_at: nil) }
+  scope :archived, -> { where.not(archived_at: nil).order(archived_at: :desc, id: :desc) }
+  # With what a list of conversations tells them apart by.
+  scope :with_opening, -> {
+    select(arel_table[Arel.star],
+           "(SELECT content FROM chat_messages WHERE chat_session_id = chat_sessions.id AND role = 'user' ORDER BY created_at, id LIMIT 1) AS opening",
+           "(SELECT COUNT(*) FROM chat_messages WHERE chat_session_id = chat_sessions.id AND role <> 'event') AS message_count")
+  }
 
-  # The app's one session per context. A consultation never comes back
+  # The app's one current session per context: a new one once the last has
+  # been archived or cleared. A consultation never comes back
   # from here, whatever context it was opened on.
   def self.for_context(household, context)
     case context
     when Recipe
-      household.chat_sessions.app.find_or_create_by!(context_type: "recipe", context_id: context.id)
+      household.chat_sessions.app.current.find_or_create_by!(context_type: "recipe", context_id: context.id)
     when MealPlan
-      household.chat_sessions.app.find_or_create_by!(context_type: "meal_plan", context_id: context.id)
+      household.chat_sessions.app.current.find_or_create_by!(context_type: "meal_plan", context_id: context.id)
     else
-      household.chat_sessions.app.find_or_create_by!(context_type: "freeform", context_id: nil)
+      household.chat_sessions.app.current.find_or_create_by!(context_type: "freeform", context_id: nil)
     end
   end
 
@@ -37,6 +46,36 @@ class ChatSession < ApplicationRecord
     else [ "freeform", nil ]
     end
     household.chat_sessions.create!(context_type: context_type, context_id: context_id, source: "hob:#{agent}", title: title)
+  end
+
+  def archived?
+    archived_at.present?
+  end
+
+  # Put away as it stands, under the name it has now: its recipe may be
+  # renamed or deleted later. A conversation nobody has started stays put.
+  def archive!
+    return if archived? || chat_messages.none?
+
+    update!(archived_at: Time.current, title: display_title)
+  end
+
+  # Back to being its context's conversation. The one that was takes its
+  # place in the archive.
+  def restore!
+    return unless archived?
+
+    transaction do
+      household.chat_sessions.app.current.where(context_type: context_type, context_id: context_id).find_each do |session|
+        session.chat_messages.none? ? session.destroy! : session.archive!
+      end
+      update!(archived_at: nil, title: nil)
+    end
+  end
+
+  # There is still something for it to be about.
+  def restorable?
+    archived? && (context_type == "freeform" || context.present?)
   end
 
   def consultation?

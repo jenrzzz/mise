@@ -11,6 +11,7 @@ struct ChatView: View {
     @State private var error: String?
     @State private var text = ""
     @State private var sending = false
+    @State private var clearing = false
     @FocusState private var focused: Bool
 
     private static let bottom = "bottom"
@@ -26,8 +27,30 @@ struct ChatView: View {
         .background(Theme.background)
         .navigationTitle(context == .freeform ? "Saffron & Maggie" : chat?.title ?? "Chat")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .primaryAction) { menu } }
+        .confirmationDialog("Clear this conversation?", isPresented: $clearing, titleVisibility: .visible) {
+            Button("Clear", role: .destructive) { Task { await putAway { try await $0.delete(chat: $1) } } }
+        } message: {
+            Text("It's deleted for everyone in the house and can't be brought back. Archive it to keep it.")
+        }
         .task { await load() }
         .task(id: chat?.replying) { await listen() }
+    }
+
+    private var menu: some View {
+        Menu {
+            Group {
+                Button("Archive and start fresh", systemImage: "archivebox") {
+                    Task { await putAway { try await $0.archive(chat: $1) } }
+                }
+                Button("Clear conversation…", systemImage: "trash", role: .destructive) { clearing = true }
+            }
+            .disabled(chat?.messages.isEmpty != false || sending)
+            Divider()
+            Button("Archived chats", systemImage: "tray.full") { session.open(.chatArchives) }
+        } label: {
+            Label("Conversation", systemImage: "ellipsis.circle")
+        }
     }
 
     private func conversation(_ chat: Chat) -> some View {
@@ -145,6 +168,22 @@ struct ChatView: View {
         }
     }
 
+    /// Archive or clear the conversation on screen, and show the new one.
+    private func putAway(_ work: (MiseClient, Int) async throws -> Void) async {
+        guard let id = chat?.id, !sending else { return }
+        sending = true
+        defer { sending = false }
+        do {
+            try await session.call { try await work($0, id) }
+        } catch let failure as MiseClient.Failure where failure.status == 404 {
+            // Someone else in the house cleared it first.
+        } catch {
+            self.error = error.localizedDescription
+            return
+        }
+        await load()
+    }
+
     private func say(_ words: String) async {
         let content = words.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !content.isEmpty, !sending else { return }
@@ -160,7 +199,7 @@ struct ChatView: View {
     }
 }
 
-private struct MessageView: View {
+struct MessageView: View {
     let message: Chat.Message
 
     var body: some View {

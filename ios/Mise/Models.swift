@@ -189,6 +189,24 @@ enum ChatContext: Hashable {
     }
 }
 
+/// The conversations put away.
+struct ChatArchives: Decodable {
+    struct Summary: Decodable, Identifiable {
+        let id: Int
+        let title: String
+        /// The first thing said, which tells one kitchen chat from another.
+        let opening: String?
+        let messageCount: Int
+        let archivedAt: String
+
+        var archived: String {
+            (try? Date(archivedAt, strategy: .iso8601))?.formatted(date: .abbreviated, time: .omitted) ?? ""
+        }
+    }
+
+    let archives: [Summary]
+}
+
 struct Chat: Decodable {
     struct Message: Decodable, Identifiable {
         let id: Int
@@ -198,12 +216,25 @@ struct Chat: Decodable {
         let content: String
     }
 
+    let id: Int
     let title: String
+    let contextType: String
+    let contextId: Int?
+    /// It can be picked back up: archived, and what it is about still exists.
+    let restorable: Bool
     /// The chefs are writing; `draft` is what they have so far.
     let replying: Bool
     let draft: String?
     let prompts: [String]
     let messages: [Message]
+
+    var context: ChatContext {
+        switch (contextType, contextId) {
+        case ("recipe", let id?): .recipe(id)
+        case ("meal_plan", let id?): .mealPlan(id)
+        default: .freeform
+        }
+    }
 }
 
 // MARK: Formatting

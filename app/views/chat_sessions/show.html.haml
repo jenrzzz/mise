@@ -11,6 +11,12 @@
       - elsif @chat_session.context.is_a?(MealPlan)
         = link_to "View plan →", plan_path(week: @chat_session.context.week_starting), class: "btn btn-ghost"
 
+    .chat-actions
+      = button_to "Archive", archive_chat_session_path(@chat_session), class: "btn btn-ghost btn-sm", form_class: "chat-action-current", title: "Put this conversation away and start fresh"
+      = button_to "Clear", chat_session_path(@chat_session), method: :delete, class: "btn btn-ghost btn-sm btn-danger", form_class: "chat-action-current", data: { turbo_confirm: "Clear this conversation? It's deleted for everyone in the house and can't be brought back. Archive it to keep it." }
+      - if @archived_count.positive?
+        = link_to "Archived chats (#{@archived_count})", chat_archives_path, class: "btn btn-ghost btn-sm"
+
   = turbo_stream_from @chat_session
 
   #chat-messages.chat-messages{ role: "log", "aria-label" => "Conversation", data: { controller: "chat-scroll" } }
@@ -33,7 +39,7 @@
   - if AIGateway.configured?
     .chat-quick-prompts
       - quick_prompts_for(@chat_session).each do |prompt|
-        = form_with url: chat_session_chat_messages_path(@chat_session), method: :post, class: "chat-quick-prompt-form" do |f|
+        = form_with url: say_path(@chat_session), method: :post, class: "chat-quick-prompt-form" do |f|
           = hidden_field_tag "chat_message[content]", prompt, id: nil
           = f.submit prompt, class: "filter-chip chat-quick-prompt"
 

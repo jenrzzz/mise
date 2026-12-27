@@ -30,7 +30,7 @@ module ApplicationHelper
       [ :recipes, "Recipes", recipes_path, %w[recipes recipe_captures ingredients] ],
       [ :plan, "Plan", plan_path, %w[meal_plans] ],
       [ :shop, "Shop", shopping_lists_path, %w[shopping_lists] ],
-      [ :chat, "Chat", chat_path, %w[chat_sessions] ]
+      [ :chat, "Chat", chat_path, %w[chat_sessions chat_archives] ]
     ].map { |key, label, path, controllers| [ key, label, path, controllers.include?(controller_name) ] }
   end
 
@@ -51,6 +51,12 @@ module ApplicationHelper
       block.lines(chomp: true).slice_when { |a, b| line_kind(a) != line_kind(b) }.map { |lines| companion_block(lines) }
     end
     safe_join(blocks)
+  end
+
+  # A message, sent along with what its conversation is about.
+  def say_path(chat_session)
+    context = chat_session.context_type == "freeform" ? {} : { context_type: chat_session.context_type, context_id: chat_session.context_id }
+    chat_session_chat_messages_path(chat_session, context)
   end
 
   # Context-appropriate conversation starters for the companion chat
