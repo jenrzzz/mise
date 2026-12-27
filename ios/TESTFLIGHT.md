@@ -5,11 +5,11 @@ explains each piece): a push to `main` that touches `ios/` archives the app on
 a GitHub-hosted Mac, uploads it to App Store Connect, and an internal
 TestFlight group with automatic distribution installs it on every device.
 
-Status: the repo's part is written (`.github/workflows/ios.yml`,
-`ExportOptions.plist`, `bin/fetch-profiles`, `project.yml`) and has never run.
-The workflow is switched off until the Apple side exists.
+Status: on. The first build uploaded on 26 December 2026. The pieces are
+`.github/workflows/ios.yml`, `ExportOptions.plist`, `bin/fetch-profiles` and
+`project.yml`. To pause uploads: `gh variable set TESTFLIGHT --body off`.
 
-## To turn it on
+## Setup
 
 1. **App IDs.** In the developer portal: explicit App IDs `place.amber.mise`
    and `place.amber.mise.share`. Neither needs a capability beyond the
@@ -29,7 +29,7 @@ The workflow is switched off until the Apple side exists.
    gh secret set ASC_KEY_ID        --body XXXXXXXXXX
    gh secret set ASC_ISSUER_ID     --body xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
    base64 -i signing.p12 | gh secret set SIGNING_P12_BASE64
-   gh secret set SIGNING_P12_PASSWORD
+   gh secret set SIGNING_P12_PASSWORD   # only if the .p12 has a password
    gh secret set APPLE_TEAM_ID     --body XXXXXXXXXX
    ```
 5. **TestFlight group.** In the app → TestFlight → Internal Testing: add the
@@ -37,6 +37,8 @@ The workflow is switched off until the Apple side exists.
 6. **Switch it on:** `gh variable set TESTFLIGHT --body on`, then push
    something under `ios/` or run the workflow by hand.
 
-This repo is private, unlike hob's, so the macOS runner's minutes are billed.
+This repo is public, like hob's, so the macOS runner's minutes are free. If it
+goes private again they are billed, and with no Actions budget the job fails
+without starting.
 
 The server the app starts pointed at is `MISE_SERVER_URL` in `project.yml`.
