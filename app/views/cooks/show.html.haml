@@ -1,0 +1,110 @@
+- content_for(:title, "Cook - Mise")
+- dishes = @cook.dishes
+- colors = dishes.each_with_index.to_h { |dish, index| [ dish.recipe.id, "--dish: var(--dish-#{index + 1})" ] }
+
+.page.cook-page{ data: { controller: "cook" } }
+  .mb-4
+    = link_to recipes_path, class: "btn btn-ghost btn-back" do
+      ← Back to recipes
+
+  .page-header
+    %h1.page-title= dishes.many? ? "Cooking together" : "Cooking"
+    - if dishes.any?
+      %p.page-subtitle= dishes.map { |dish| dish.recipe.title }.to_sentence
+    - else
+      %p.page-subtitle Pick the dishes going on together: an entree and its sides, say.
+
+  - if @cook.timed?
+    %section.recipe-section
+      .recipe-section-header
+        %h2.recipe-section-title Timing
+        %label.cook-serve
+          Eat at
+          %input.form-input{ type: "time", data: { cook_target: "serveAt", action: "change->cook#setServeAt" } }
+
+      %ol.cook-schedule
+        - @cook.schedule.each do |dish|
+          %li.cook-schedule-item{ style: colors[dish.recipe.id] }
+            %span.cook-dot{ "aria-hidden" => "true" }
+            %span.cook-schedule-title= dish.recipe.title
+            %span.cook-schedule-length= minutes_text(dish.minutes)
+            %span.cook-schedule-when
+              = dish.start_after.zero? ? "Start first" : "#{minutes_text(dish.start_after)} later"
+              %strong{ data: { cook_target: "startAt", minutes: dish.minutes } }
+      - untimed = dishes.reject(&:start_after)
+      - if untimed.any?
+        %p.form-hint
+          No time written down for #{untimed.map { |dish| dish.recipe.title }.to_sentence}: fit #{untimed.one? ? "it" : "them"} in where you can.
+
+  / Running timers, filled in by the cook controller; stays in view while you scroll
+  .cook-timers{ data: { cook_target: "timers" }, hidden: true, role: "status" }
+
+  - if dishes.any? { |dish| dish.recipe.recipe_ingredients.any? }
+    %details.recipe-section.cook-mise{ open: true }
+      %summary.recipe-section-header
+        %h2.recipe-section-title Ingredients
+        %span.text-muted{ data: { cook_target: "gathered" } }
+      .cook-grid
+        - dishes.each do |dish|
+          - ingredients = dish.recipe.ordered_ingredients
+          - next if ingredients.none?
+          .cook-card{ style: colors[dish.recipe.id] }
+            %h3.cook-dish-name
+              %span.cook-dot{ "aria-hidden" => "true" }
+              = dish.recipe.title
+            %ul.ingredient-list
+              - ingredients.each_with_index do |ri, index|
+                %li= render "recipes/ingredient_item", ri: ri, data: { cook_target: "ingredient", action: "cook#gather", recipe: dish.recipe.id, index: index }
+
+  - if dishes.any?
+    %section.recipe-section
+      .recipe-section-header
+        %h2.recipe-section-title= dishes.many? ? "Dishes" : "Steps"
+        %button.btn.btn-ghost.btn-sm{ type: "button", data: { action: "cook#startOver" } } Start over
+      .cook-grid
+        - dishes.each do |dish|
+          - recipe = dish.recipe
+          - steps = recipe.ordered_steps.to_a
+          %article.cook-card.cook-dish{ style: colors[recipe.id], data: { cook_target: "dish", recipe: recipe.id, title: recipe.title } }
+            .cook-dish-header
+              %h3.cook-dish-name
+                %span.cook-dot{ "aria-hidden" => "true" }
+                = link_to recipe.title, recipe_path(recipe)
+              = link_to "×", cook_path(recipes: (@cook.ids - [ recipe.id ]).join(",")), class: "remove-button", "aria-label" => "Take #{recipe.title} out of this cook"
+
+            - if steps.any?
+              %p.cook-progress{ data: { role: "progress" } } Step 1 of #{steps.size}
+              %ol.step-list
+                - steps.each_with_index do |step, index|
+                  %li.step-item{ class: ("active" if index.zero?), data: { role: "step" } }
+                    %button.step-number{ type: "button", "aria-label" => "Go to step #{index + 1}", data: { action: "cook#goTo" } }= index + 1
+                    .step-content
+                      %p.step-instruction= step.instruction
+                      - if step.duration_minutes.present?
+                        %button.btn.btn-secondary.btn-sm.cook-step-timer{ type: "button", data: { action: "cook#startTimer", minutes: step.duration_minutes, step: index + 1 } }
+                          ⏱ Start #{minutes_text(step.duration_minutes)} timer
+              %p.cook-finished{ data: { role: "finished" }, hidden: true } ✓ Done. Keep it warm.
+              .cook-controls
+                %button.btn.btn-secondary.btn-sm{ type: "button", data: { action: "cook#back", role: "back" } } Back
+                %button.btn.btn-ghost.btn-sm{ type: "button", "aria-expanded" => "false", data: { action: "cook#toggleAll", role: "all" } } All steps
+                %button.btn.btn-primary.btn-sm.cook-next{ type: "button", data: { action: "cook#next", role: "next" } } Next step
+            - else
+              %p.text-muted No steps written down for this one.
+
+            .cook-own-timer
+              %input.form-input{ type: "number", min: 1, max: 600, inputmode: "numeric", placeholder: "min", "aria-label" => "Minutes for a #{recipe.title} timer", data: { role: "minutes", action: "keydown.enter->cook#startOwnTimer" } }
+              %button.btn.btn-ghost.btn-sm{ type: "button", data: { action: "cook#startOwnTimer" } } ⏱ Set a timer
+
+  - if @cook.recipes.size >= Cook::MAX
+    %p.form-hint That's as many as fit on one screen (#{Cook::MAX}).
+  - elsif @others.any?
+    = form_with url: cook_path, method: :get, local: true, class: "cook-add" do
+      = hidden_field_tag :recipes, @cook.ids.join(","), id: nil
+      = select_tag :add, options_from_collection_for_select(@others, :id, :title),
+        include_blank: (dishes.any? ? "Add another dish…" : "Pick a recipe…"), id: nil, required: true, "aria-label": "Recipe to add", class: "form-select"
+      = submit_tag "Add", name: nil, class: "btn btn-secondary"
+  - elsif dishes.none?
+    .empty-state
+      %h2.empty-state-title Nothing to cook yet
+      %p.empty-state-text Capture a few recipes first.
+      = link_to "+ Add a Recipe", new_recipe_path, class: "btn btn-primary"

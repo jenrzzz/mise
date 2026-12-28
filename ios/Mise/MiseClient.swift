@@ -65,6 +65,11 @@ struct MiseClient: Sendable {
         _ = try await data(for: build("/api/v1/recipes/\(id)", method: "DELETE"))
     }
 
+    /// Several recipes to cook at once, and when to start each.
+    func cook(_ ids: [Int]) async throws -> Cook {
+        try await get("/api/v1/cook", query: [URLQueryItem(name: "recipes", value: ids.map(String.init).joined(separator: ","))])
+    }
+
     /// Hand a link, a pasted recipe, or a description to the chefs.
     func capture(_ input: String) async throws -> Capture {
         try await post("/api/v1/recipes/capture", body: ["input": input])

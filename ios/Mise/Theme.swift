@@ -18,6 +18,14 @@ enum Theme {
     /// `--color-border`.
     static let border = dynamic(light: 0xe0dbd3, dark: 0x3a3632)
 
+    /// `--dish-1` to `--dish-6`: a colour a dish when several are cooked at
+    /// once, so its timer and its steps can be told at a glance.
+    static func dish(_ index: Int) -> Color { dishes[index % dishes.count] }
+    private static let dishes = [
+        dynamic(light: 0xbf5433, dark: 0xd4714f), dynamic(light: 0x4a6741, dark: 0x7a9970), dynamic(light: 0xb07d12, dark: 0xd4a03a),
+        dynamic(light: 0x7a4a7a, dark: 0xb07fb0), dynamic(light: 0x2f7a7a, dark: 0x5fb0b0), dynamic(light: 0x4a5f8a, dark: 0x8098c8),
+    ]
+
     static let accentUI = UIColor { $0.userInterfaceStyle == .dark ? rgb(0xd4714f) : rgb(0xbf5433) }
     /// An empty checkbox: `--color-border` is too faint to find one by.
     static let unchecked = muted.opacity(0.7)

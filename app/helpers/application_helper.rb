@@ -27,7 +27,7 @@ module ApplicationHelper
   # The site's four places, and which one this page is in.
   def nav_places
     [
-      [ :recipes, "Recipes", recipes_path, %w[recipes recipe_captures ingredients] ],
+      [ :recipes, "Recipes", recipes_path, %w[recipes recipe_captures ingredients cooks] ],
       [ :plan, "Plan", plan_path, %w[meal_plans] ],
       [ :shop, "Shop", shopping_lists_path, %w[shopping_lists] ],
       [ :chat, "Chat", chat_path, %w[chat_sessions chat_archives] ]
@@ -38,6 +38,13 @@ module ApplicationHelper
   def minutes_text(minutes)
     hours, rest = minutes.divmod(60)
     [ ("#{hours} hr" if hours.positive?), ("#{rest} min" if rest.positive? || hours.zero?) ].compact.join(" ")
+  end
+
+  # The recipes a day's meal has, when there are enough to cook together:
+  # { "dinner" => [roast, potatoes, salad] }
+  def cook_together(meals)
+    meals.select(&:has_recipe?).group_by(&:meal_type).transform_values { |group| group.map(&:recipe).uniq }
+         .select { |_, recipes| recipes.many? }
   end
 
   def tag_class(tag)

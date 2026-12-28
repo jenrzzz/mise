@@ -35,8 +35,7 @@ struct RecipeView: View {
         .background(Theme.background)
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .keepsScreenAwake()
     }
 
     private func content(_ recipe: Recipe) -> some View {
@@ -69,6 +68,9 @@ struct RecipeView: View {
                 Section("Instructions") {
                     ForEach(recipe.steps, id: \.position) { item in
                         stepRow(item, current: step == item.position)
+                    }
+                    NavigationLink(value: Route.cook([recipe.id])) {
+                        Label("Cook with other recipes", systemImage: "flame")
                     }
                 }
                 .listRowBackground(Theme.surface)

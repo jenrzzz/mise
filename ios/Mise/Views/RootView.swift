@@ -29,6 +29,7 @@ struct RootView: View {
             root().navigationDestination(for: Route.self) { route in
                 switch route {
                 case .recipe(let id): RecipeView(id: id)
+                case .cook(let ids): CookView(ids: ids)
                 case .list(let id): ShoppingListView(id: id)
                 case .chat(let context): ChatView(context: context)
                 case .chatArchives: ChatArchivesView()

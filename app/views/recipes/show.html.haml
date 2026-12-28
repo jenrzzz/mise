@@ -43,6 +43,8 @@
   .action-row.mb-4
     = button_to plan_recipe_path(@recipe), method: :post, class: "btn btn-primary" do
       + Add to Plan
+    = link_to cook_path(recipes: @recipe.id), class: "btn btn-ghost", title: "Cook this alongside other recipes, with timers" do
+      Cook with…
     - if AIGateway.configured?
       = link_to chat_path(context_type: "recipe", context_id: @recipe.id), class: "btn btn-ghost" do
         Ask the chefs
@@ -58,17 +60,7 @@
 
       %ul.ingredient-list
         - @recipe.ordered_ingredients.each do |ri|
-          %li
-            %label.ingredient-item
-              %input.ingredient-checkbox{type: "checkbox", autocomplete: "off", "data-ingredients-target" => "checkbox", "data-action" => "ingredients#update"}
-              %span.ingredient-quantity= [ ri.display_quantity, ri.unit ].compact_blank.join(" ")
-              %span.ingredient-name
-                = succeed (ri.preparation.present? ? "," : "") do
-                  = ri.ingredient.name
-                - if ri.preparation.present?
-                  %span.ingredient-prep= ri.preparation
-                - if ri.optional?
-                  %span.text-muted (optional)
+          %li= render "recipes/ingredient_item", ri: ri, data: { ingredients_target: "checkbox", action: "ingredients#update" }
 
   / Steps section
   - if @recipe.ordered_steps.any?

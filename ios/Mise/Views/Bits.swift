@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The small parts the screens share.
 
@@ -142,6 +143,21 @@ struct BusyLabel: View {
         } else {
             Label(title, systemImage: systemImage)
         }
+    }
+}
+
+/// Screens to cook from keep the phone awake. Counted, so going from one
+/// such screen to another doesn't let it sleep whichever leaves last.
+@MainActor
+private enum Awake {
+    static var screens = 0 {
+        didSet { UIApplication.shared.isIdleTimerDisabled = screens > 0 }
+    }
+}
+
+extension View {
+    func keepsScreenAwake() -> some View {
+        onAppear { Awake.screens += 1 }.onDisappear { Awake.screens -= 1 }
     }
 }
 

@@ -9,6 +9,10 @@ shopping list, and Saffron and Maggie. SwiftUI over the site's JSON API
   tap the step you're on, and the screen stays awake. **+** hands the chefs a
   link, a pasted recipe or a description to write up; the list shows how they
   are getting on. Refine one in words ("make it dairy-free").
+- **Cooking together.** An entree and its sides on one screen: when to start
+  each for them to land together, the step each is on, and a timer a pot,
+  which rings as a notification. From a recipe ("Cook with other recipes") or
+  a planned meal with more than one recipe ("Cook dinner together").
 - **Plan.** The week a day at a time: add a recipe or a note to a day, swipe to
   remove, and make the shopping list from it.
 - **Shop.** A list by store section. Tap to check off; what someone else

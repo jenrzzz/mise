@@ -60,6 +60,46 @@ RSpec.describe "The site", type: :request do
     end
   end
 
+  describe "cooking several recipes at once" do
+    let!(:roast) { create(:recipe, :with_steps, household: household, title: "Sunday Roast", total_time_minutes: 90) }
+    let!(:greens) { create(:recipe, household: household, title: "Garlicky Greens", total_time_minutes: 15) }
+    let!(:rice) { create(:recipe, household: household, title: "Plain Rice", prep_time_minutes: nil, cook_time_minutes: nil) }
+
+    it "lays them out together, longest first" do
+      get cook_path(recipes: "#{greens.id},#{roast.id},#{rice.id}")
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Cooking together", "Start first", "1 hr 15 min later", "No time written down for Plain Rice")
+      expect(response.body.index("Start first")).to be < response.body.index("1 hr 15 min later")
+      expect(response.body.scan('data-cook-target="dish"').size).to eq(3)
+    end
+
+    it "adds a dish and leaves out what isn't the household's" do
+      theirs = create(:recipe, household: create(:household, name: "Next Door"), title: "Secret Sauce")
+      get cook_path(recipes: roast.id, add: greens.id)
+      expect(response).to redirect_to(cook_path(recipes: "#{roast.id},#{greens.id}"))
+
+      get cook_path(recipes: "#{roast.id},#{theirs.id},nonsense")
+      expect(response.body).to include("Sunday Roast")
+      expect(response.body).not_to include("Secret Sauce")
+    end
+
+    it "starts empty, with something to pick" do
+      get cook_path
+      expect(response.body).to include("Pick a recipe…", "Garlicky Greens")
+    end
+
+    it "is offered for a meal with more than one recipe" do
+      plan = create(:meal_plan, household: household, week_starting: Date.current.beginning_of_week(:monday))
+      plan.planned_meals.create!(recipe: roast, date: plan.week_starting, meal_type: "dinner")
+      get plan_path
+      expect(response.body).not_to include("together")
+
+      plan.planned_meals.create!(recipe: greens, date: plan.week_starting, meal_type: "dinner")
+      get plan_path
+      expect(response.body).to include("Cook dinner together (2)", CGI.escapeHTML(cook_path(recipes: "#{roast.id},#{greens.id}")))
+    end
+  end
+
   it "runs a day's meals from breakfast to snack" do
     plan = create(:meal_plan, household: household)
     %w[snack dinner breakfast lunch].each { |type| plan.planned_meals.create!(date: plan.week_starting, meal_type: type, notes: type) }

@@ -72,21 +72,50 @@ recipes = [
       { "instruction" => "Heat the oven to 425°F. Toss the peppers and onion with the oil and salt on a sheet pan." },
       { "instruction" => "Nestle in the sausages and roast, turning once, until browned.", "duration_minutes" => 30 }
     ],
-    "tags" => [ { "name" => "Weeknight", "category" => "effort" }, { "name" => "Italian", "category" => "cuisine" } ] }
+    "tags" => [ { "name" => "Weeknight", "category" => "effort" }, { "name" => "Italian", "category" => "cuisine" } ] },
+  { "title" => "Garlicky Green Beans", "description" => "Blistered, not steamed.", "servings" => 4,
+    "prep_time_minutes" => 5, "cook_time_minutes" => 10,
+    "ingredients" => [
+      { "name" => "green beans", "quantity" => 1, "unit" => "lb", "preparation" => "trimmed", "category" => "produce" },
+      { "name" => "garlic", "quantity" => 4, "unit" => "cloves", "preparation" => "sliced", "category" => "produce" },
+      { "name" => "olive oil", "quantity" => 2, "unit" => "tbsp", "category" => "oils" }
+    ],
+    "steps" => [
+      { "instruction" => "Get a wide skillet very hot. Add the oil, then the beans in one layer, and leave them alone until they blister.", "duration_minutes" => 4 },
+      { "instruction" => "Toss, add the garlic and a good pinch of salt, and cook until the garlic is golden.", "duration_minutes" => 2 },
+      { "instruction" => "Off the heat. Taste for salt." }
+    ],
+    "tags" => [ { "name" => "Quick", "category" => "effort" }, { "name" => "Vegetarian", "category" => "dietary" } ] },
+  { "title" => "Rice Pilaf", "description" => "Toasted in butter, then left alone.", "servings" => 4,
+    "prep_time_minutes" => 5, "cook_time_minutes" => 30,
+    "ingredients" => [
+      { "name" => "long-grain rice", "quantity" => 1.5, "unit" => "cups", "preparation" => "rinsed", "category" => "grains" },
+      { "name" => "butter", "quantity" => 2, "unit" => "tbsp", "category" => "dairy" },
+      { "name" => "yellow onion", "quantity" => 0.5, "preparation" => "finely diced", "category" => "produce" },
+      { "name" => "chicken stock", "quantity" => 2.25, "unit" => "cups", "category" => "canned" }
+    ],
+    "steps" => [
+      { "instruction" => "Melt the butter in a saucepan and soften the onion.", "duration_minutes" => 4 },
+      { "instruction" => "Stir in the rice and toast until it smells nutty." },
+      { "instruction" => "Add the stock, bring to a boil, cover, and turn the heat to low.", "duration_minutes" => 17 },
+      { "instruction" => "Off the heat, still covered. Then fluff with a fork.", "duration_minutes" => 10 }
+    ],
+    "tags" => [ { "name" => "Vegetarian", "category" => "dietary" } ] }
 ].map do |data|
   data["ingredients"].each { |i| i.reverse_merge!("quantity" => nil, "unit" => nil, "preparation" => nil, "optional" => false) }
   data["steps"].each { |s| s.reverse_merge!("duration_minutes" => nil) }
   RecipeAI::Builder.new(household).create!(data.reverse_merge("source_notes" => nil, "change_summary" => nil))
 end
-chili, chicken, noodles, sausage = recipes
+chili, chicken, noodles, sausage, beans, pilaf = recipes
 
 monday = Date.current.beginning_of_week(:monday)
 plan = household.meal_plans.create!(week_starting: monday)
-plan.planned_meals.create!(recipe: chili, date: monday, meal_type: "dinner")
+# An entree and two sides: a dinner to cook together.
+[ chicken, pilaf, beans ].each { |recipe| plan.planned_meals.create!(recipe: recipe, date: monday, meal_type: "dinner") }
 plan.planned_meals.create!(recipe: noodles, date: monday + 1, meal_type: "lunch")
 plan.planned_meals.create!(recipe: sausage, date: monday + 2, meal_type: "dinner")
-plan.planned_meals.create!(date: monday + 3, meal_type: "dinner", notes: "Leftover chili")
-plan.planned_meals.create!(recipe: chicken, date: monday + 6, meal_type: "dinner")
+plan.planned_meals.create!(date: monday + 3, meal_type: "dinner", notes: "Leftover chicken")
+plan.planned_meals.create!(recipe: chili, date: monday + 6, meal_type: "dinner")
 
 list = ShoppingListGenerator.new(plan).generate!
 list.shopping_items.positioned.limit(4).each(&:check!)

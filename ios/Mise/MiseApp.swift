@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// Mise on a phone: the household's recipes, the week's plan, the shopping
 /// list, and Saffron and Maggie, over the site's JSON API (`/api/v1`) with a
@@ -7,6 +8,7 @@ import SwiftUI
 struct MiseApp: App {
     init() {
         Config.share()
+        UNUserNotificationCenter.current().delegate = TimerNotifications.shared
     }
 
     var body: some Scene {

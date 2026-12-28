@@ -1,0 +1,11 @@
+-# One ingredient to tick off. `data` is the checkbox's, for whichever controller is counting.
+%label.ingredient-item
+  %input.ingredient-checkbox{type: "checkbox", autocomplete: "off", data: data}
+  %span.ingredient-quantity= [ ri.display_quantity, ri.unit ].compact_blank.join(" ")
+  %span.ingredient-name
+    = succeed (ri.preparation.present? ? "," : "") do
+      = ri.ingredient.name
+    - if ri.preparation.present?
+      %span.ingredient-prep= ri.preparation
+    - if ri.optional?
+      %span.text-muted (optional)

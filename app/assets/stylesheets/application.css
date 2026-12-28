@@ -892,6 +892,281 @@ a.card:hover {
 }
 
 /* ==========================================================================
+   Cooking several recipes at once (cooks/show)
+   ========================================================================== */
+
+/* A colour a dish, so its timer and its card can be told at a glance */
+:root {
+  --dish-1: #bf5433;
+  --dish-2: #4a6741;
+  --dish-3: #b07d12;
+  --dish-4: #7a4a7a;
+  --dish-5: #2f7a7a;
+  --dish-6: #4a5f8a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dish-1: #d4714f;
+    --dish-2: #7a9970;
+    --dish-3: #d4a03a;
+    --dish-4: #b07fb0;
+    --dish-5: #5fb0b0;
+    --dish-6: #8098c8;
+  }
+}
+
+/* Three dishes side by side want more room than a page of reading */
+.cook-page {
+  max-width: 80rem;
+}
+
+.cook-dot {
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--dish, var(--color-text-muted));
+}
+
+.cook-serve {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.cook-serve .form-input {
+  width: auto;
+}
+
+.cook-schedule {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cook-schedule-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.cook-schedule-item:last-child {
+  border-bottom: none;
+}
+
+.cook-schedule-title {
+  font-weight: 600;
+}
+
+.cook-schedule-length {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.cook-schedule-when {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Running timers stay in sight wherever the page is scrolled to */
+.cook-timers {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 calc(var(--content-padding) * -1) var(--space-6);
+  padding: var(--space-2) var(--content-padding);
+  background: var(--color-cream);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cook-timer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  background: var(--color-warm-white);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--dish, var(--color-border));
+  border-radius: var(--radius-md);
+}
+
+.cook-timer .cook-dot {
+  display: none;
+}
+
+.cook-timer-label {
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.cook-timer-time {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cook-timer-ringing {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: white;
+  animation: cook-ring 1s ease-in-out infinite alternate;
+}
+
+.cook-timer-ringing .remove-button {
+  color: white;
+}
+
+@keyframes cook-ring {
+  to { opacity: 0.65; }
+}
+
+.cook-mise > summary {
+  cursor: pointer;
+}
+
+.cook-mise:not([open]) > summary {
+  margin-bottom: 0;
+}
+
+.cook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.cook-card {
+  padding: var(--space-4);
+  background: var(--color-warm-white);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--dish, var(--color-border));
+  border-radius: var(--radius-md);
+}
+
+.cook-dish-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cook-dish-header .remove-button {
+  margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0 0;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cook-dish-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.cook-dish-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cook-dish-name a:hover {
+  text-decoration: underline;
+}
+
+.cook-progress {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Only the step the dish is on, until "All steps" */
+.cook-dish:not(.cook-dish-all) .step-item:not(.active) {
+  display: none;
+}
+
+.cook-dish .step-item {
+  gap: var(--space-3);
+}
+
+.cook-dish .step-item.active {
+  margin: 0;
+  padding: var(--space-3);
+}
+
+.cook-dish:not(.cook-dish-all) .step-item.active {
+  background: none;
+  padding: var(--space-2) 0;
+  border-bottom: none;
+}
+
+.cook-dish .step-item.active .step-number {
+  background: var(--dish, var(--color-primary));
+}
+
+.cook-step-timer {
+  margin-top: var(--space-3);
+}
+
+.cook-dish .step-item.active .cook-step-timer {
+  background: var(--color-cream-dark);
+}
+
+.cook-finished {
+  margin: var(--space-2) 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.cook-controls {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.cook-next {
+  margin-left: auto;
+}
+
+.cook-own-timer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.cook-own-timer .form-input {
+  width: 5rem;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+}
+
+.cook-add {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 32rem;
+}
+
+.cook-add .form-select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==========================================================================
    Search and Filter
    ========================================================================== */
 
@@ -1537,6 +1812,19 @@ a.plan-meal-title:hover {
 .plan-add-meal-type {
   flex: 1;
   width: auto;
+}
+
+.plan-cook {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.plan-cook:hover {
+  text-decoration: underline;
 }
 
 .btn-sm {

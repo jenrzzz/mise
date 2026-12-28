@@ -67,6 +67,11 @@ struct PlanView: View {
                                 Button("Remove", role: .destructive) { Task { await remove(meal, from: plan) } }
                             }
                     }
+                    ForEach(together(day), id: \.mealType) { meal in
+                        NavigationLink(value: Route.cook(meal.recipes)) {
+                            Label("Cook \(meal.mealType) together", systemImage: "flame").font(.subheadline)
+                        }
+                    }
                     Button { adding = day } label: {
                         Label("Add a meal", systemImage: "plus").font(.subheadline)
                     }
@@ -100,6 +105,18 @@ struct PlanView: View {
         .kitchen()
         .refreshable { await load() }
         .problem(error)
+    }
+
+    /// The meals of a day with more than one recipe: an entree and its sides.
+    private func together(_ day: Plan.Day) -> [(mealType: String, recipes: [Int])] {
+        var order: [String] = []
+        var recipes: [String: [Int]] = [:]
+        for meal in day.meals {
+            guard let id = meal.recipe?.id, recipes[meal.mealType]?.contains(id) != true else { continue }
+            if recipes[meal.mealType] == nil { order.append(meal.mealType) }
+            recipes[meal.mealType, default: []].append(id)
+        }
+        return order.compactMap { type in recipes[type].flatMap { $0.count > 1 ? (type, $0) : nil } }
     }
 
     @ViewBuilder

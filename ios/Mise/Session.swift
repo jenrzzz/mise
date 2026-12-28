@@ -8,6 +8,8 @@ enum Tab: Hashable {
 /// A screen any tab's stack can push.
 enum Route: Hashable {
     case recipe(Int)
+    /// Several recipes at once (CookView).
+    case cook([Int])
     case list(Int)
     case chat(ChatContext)
     case chatArchives
@@ -34,6 +36,9 @@ final class Session {
 
     var tab = Tab.recipes
     var paths: [Tab: [Route]] = [:]
+
+    /// Where the cooking has got to: steps, ingredients gathered, timers.
+    let kitchen = Kitchen()
 
     /// Bumped when recipes or lists change somewhere a list on another tab
     /// can't see (a capture landing, a list generated from the plan).
@@ -73,6 +78,7 @@ final class Session {
         Config.apiKey = nil
         client = nil
         me = nil
+        kitchen.clear()
         tab = .recipes
         paths = [:]
     }

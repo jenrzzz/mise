@@ -67,6 +67,22 @@ struct Recipe: Decodable, Identifiable {
     let steps: [Step]
 }
 
+/// Several recipes to cook at once (CookView), in the order asked for.
+struct Cook: Decodable {
+    struct Dish: Decodable, Identifiable {
+        let recipe: Recipe
+        /// How long it takes, start to table; 0 when the recipe doesn't say.
+        let minutes: Int
+        /// How long after the longest dish to start this one, for them all to
+        /// be ready together; nil when the recipe doesn't say how long it takes.
+        let startAfterMinutes: Int?
+        var id: Int { recipe.id }
+    }
+
+    let dishes: [Dish]
+    let longestMinutes: Int
+}
+
 struct RecipeTag: Decodable, Identifiable, Hashable {
     let id: Int
     let name: String

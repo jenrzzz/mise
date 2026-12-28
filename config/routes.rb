@@ -23,6 +23,7 @@ Rails.application.routes.draw do
         end
       end
       resources :recipe_captures, only: %i[index show]
+      resource :cook, only: :show # ?recipes=3,1,2: several recipes at once
 
       get "plan(/:week)", to: "plans#show"
       resources :meal_plans, only: [] do
@@ -58,6 +59,9 @@ Rails.application.routes.draw do
   end
   resources :recipe_captures, only: %i[show] # AI capture progress/result pages
   resources :ingredients, only: %i[index new create]
+
+  # Several recipes at once: /cook?recipes=3,1,2
+  get "cook", to: "cooks#show", as: :cook
 
   # Meal planning: /plan shows the current week, /plan/2026-07-13 a specific one
   get "plan(/:week)", to: "meal_plans#show", as: :plan, week: /\d{4}-\d{2}-\d{2}/

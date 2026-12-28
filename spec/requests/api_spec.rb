@@ -56,6 +56,18 @@ RSpec.describe "API", type: :request do
       expect(json["plan"]["days"].flat_map { |d| d["meals"] }.map { |m| m.dig("recipe", "id") }).to eq([ chili.id ])
     end
 
+    it "puts several together to cook at once, in the order asked" do
+      theirs = create(:recipe, household: create(:household, name: "Next Door"))
+      get api_v1_cook_path(recipes: "#{chili.id},#{roast.id},#{theirs.id}"), headers: headers
+      expect(json["longest_minutes"]).to eq(180)
+      expect(json["dishes"].map { |d| [ d["recipe"]["title"], d["minutes"], d["start_after_minutes"] ] })
+        .to eq([ [ "Weeknight Chili", 25, 155 ], [ "Sunday Roast", 180, 0 ] ])
+      expect(json["dishes"].first["recipe"]).to include("ingredients" => be_an(Array), "steps" => be_an(Array))
+
+      get api_v1_cook_path, headers: headers
+      expect(json).to eq("dishes" => [], "longest_minutes" => 0)
+    end
+
     it "hands a capture to the chefs and reports on it" do
       allow(AIGateway).to receive(:configured?).and_return(true)
       post capture_api_v1_recipes_path, params: { input: "https://example.com/chili" }, headers: headers, as: :json

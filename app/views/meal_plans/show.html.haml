@@ -22,8 +22,9 @@
               %span.tag.tag-effort Today
           %span.plan-day-date= date.strftime("%b %-d")
 
+        - meals = @meal_plan.meals_for_date(date).to_a
         %ul.plan-meals
-          - @meal_plan.meals_for_date(date).each do |meal|
+          - meals.each do |meal|
             %li.plan-meal
               %span.plan-meal-type= meal.meal_type
               - if meal.has_recipe?
@@ -32,6 +33,9 @@
                 %span.plan-meal-title.text-muted= meal.display_name
               = button_to "×", meal_plan_planned_meal_path(@meal_plan, meal), method: :delete,
                 class: "plan-meal-remove", "aria-label" => "Remove #{meal.display_name}"
+
+        - cook_together(meals).each do |meal_type, recipes|
+          = link_to "Cook #{meal_type} together (#{recipes.size})", cook_path(recipes: recipes.map(&:id).join(",")), class: "plan-cook"
 
         - if @recipes.any?
           %details.plan-add

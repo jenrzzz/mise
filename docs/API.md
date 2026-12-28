@@ -25,6 +25,7 @@ dates as `YYYY-MM-DD`, quantities as numbers.
 | `GET /recipe_captures` | `{ captures }`: the ones still going, or failed in the last hour |
 | `GET /recipe_captures/:id` | `{ id, status, input, error, recipe }` |
 | `POST /recipes/:id/refine { instruction }` | `{ summary, recipe }`; the chefs rewrite it, which can take a minute |
+| `GET /cook?recipes=3,1,2` | `{ dishes: [{ recipe, minutes, start_after_minutes }], longest_minutes }`: several recipes to cook at once, in the order asked; a dish starts `start_after_minutes` after the longest one for them to be ready together (null when it doesn't say how long it takes) |
 | `POST /recipes/:id/plan { today }` | `{ date, day, plan }`: onto this week's next open dinner |
 | `GET /plan/:date` | the week holding that date, every day of it (today without one) |
 | `POST /meal_plans/:id/planned_meals { recipe_id, date, meal_type, servings, notes }` | the plan as it now stands |
